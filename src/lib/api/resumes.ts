@@ -1,0 +1,24 @@
+import { apiClient } from '../api-client';
+import { ApiResponse, Resume } from '@/types';
+
+export async function getResumes(): Promise<Resume[]> {
+  const res = await apiClient.get<ApiResponse<Resume[]>>('/resumes');
+  return res.data.data;
+}
+
+export async function getResumeById(id: string): Promise<Resume> {
+  const res = await apiClient.get<ApiResponse<Resume>>(`/resumes/${id}`);
+  return res.data.data;
+}
+
+export async function uploadResume(file: File): Promise<Resume> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const res = await apiClient.post<ApiResponse<Resume>>(
+    '/resumes/upload',
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  );
+  return res.data.data;
+}
