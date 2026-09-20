@@ -1,18 +1,39 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { getResumeById } from '@/lib/api/resumes';
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter, useParams } from "next/navigation";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getResumeById, deleteResume } from "@/lib/api/resumes";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 export default function ResumeDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [showConfirm, setShowConfirm] = useState(false);
 
-  const { data: resume, isLoading, isError } = useQuery({
-    queryKey: ['resumes', id],
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      await queryClient.cancelQueries({ queryKey: ["resumes", id] });
+      return deleteResume(id);
+    },
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ["resumes", id] });
+      queryClient.invalidateQueries({ queryKey: ["resumes"], exact: true });
+      router.push("/resumes");
+    },
+  });
+
+  const {
+    data: resume,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["resumes", id],
     queryFn: () => getResumeById(id),
-    enabled: !!id,
+    enabled: !!id && !deleteMutation.isPending && !deleteMutation.isSuccess,
   });
 
   if (isLoading) {
@@ -21,9 +42,7 @@ export default function ResumeDetailPage() {
 
   if (isError || !resume) {
     return (
-      <div className="max-w-3xl mx-auto text-red-600">
-        Resume not found.
-      </div>
+      <div className="max-w-3xl mx-auto text-red-600">Resume not found.</div>
     );
   }
 
@@ -55,15 +74,30 @@ export default function ResumeDetailPage() {
           </p>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-gray-100">
+        <div className="mt-8 pt-6 border-t border-gray-100 flex gap-3">
           <Link
             href={`/match?resumeId=${resume.id}`}
             className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
           >
             Match with a Job Description
           </Link>
+          <button
+            onClick={() => setShowConfirm(true)}
+            className="px-4 py-2 rounded-lg text-sm font-medium text-red-600 border border-red-200 hover:bg-red-50 transition-colors"
+          >
+            Delete
+          </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={showConfirm}
+        title="Delete Resume"
+        message={`Are you sure you want to delete "${resume.originalFilename}"? This action cannot be undone.`}
+        onConfirm={() => deleteMutation.mutate()}
+        onCancel={() => setShowConfirm(false)}
+        isLoading={deleteMutation.isPending}
+      />
     </div>
   );
 }

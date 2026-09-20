@@ -1,13 +1,14 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const navItems = [
-  { label: 'Dashboard', href: '/' },
-  { label: 'Job Descriptions', href: '/job-descriptions' },
-  { label: 'Resumes', href: '/resumes' },
-  { label: 'Match', href: '/match' },
+  { label: "Dashboard", href: "/" },
+  { label: "Job Descriptions", href: "/job-descriptions" },
+  { label: "Resumes", href: "/resumes" },
+  { label: "Match", href: "/match" },
+  { label: "Match History", href: "/match/history" },
 ];
 
 export function Sidebar() {
@@ -25,8 +26,8 @@ export function Sidebar() {
               href={item.href}
               className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                 isActive
-                  ? 'bg-gray-700 text-white'
-                  : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                  ? "bg-gray-700 text-white"
+                  : "text-gray-300 hover:bg-gray-800 hover:text-white"
               }`}
             >
               {item.label}

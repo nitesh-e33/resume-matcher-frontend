@@ -22,3 +22,7 @@ export async function uploadResume(file: File): Promise<Resume> {
   );
   return res.data.data;
 }
+
+export async function deleteResume(id: string): Promise<void> {
+  await apiClient.delete(`/resumes/${id}`);
+}

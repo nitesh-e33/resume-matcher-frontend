@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getJobDescriptions } from '@/lib/api/job-descriptions';
 import { getResumes } from '@/lib/api/resumes';
 import { createMatch } from '@/lib/api/match';
 
 export default function MatchPage() {
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
 
   const [jobDescriptionId, setJobDescriptionId] = useState(
     searchParams.get('jobDescriptionId') ?? '',
@@ -27,9 +28,12 @@ export default function MatchPage() {
     queryFn: getResumes,
   });
 
-  const mutation = useMutation({
-    mutationFn: createMatch,
-  });
+    const mutation = useMutation({
+      mutationFn: createMatch,
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['match'] });
+      },
+    });
 
   const handleMatch = () => {
     if (!jobDescriptionId || !resumeId) return;

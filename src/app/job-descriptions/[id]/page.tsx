@@ -1,18 +1,41 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { getJobDescriptionById } from '@/lib/api/job-descriptions';
+import { useRouter, useParams } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  getJobDescriptionById,
+  deleteJobDescription,
+} from '@/lib/api/job-descriptions';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 export default function JobDescriptionDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      await queryClient.cancelQueries({ queryKey: ['job-descriptions', id] });
+      return deleteJobDescription(id);
+    },
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['job-descriptions', id] });
+      queryClient.invalidateQueries({
+        queryKey: ['job-descriptions'],
+        exact: true,
+      });
+      router.push('/job-descriptions');
+    },
+  });
 
   const { data: jd, isLoading, isError } = useQuery({
     queryKey: ['job-descriptions', id],
     queryFn: () => getJobDescriptionById(id),
-    enabled: !!id, // id milne tak query trigger nahi hogi
+    enabled: !!id && !deleteMutation.isPending && !deleteMutation.isSuccess,
   });
 
   if (isLoading) {
@@ -38,9 +61,7 @@ export default function JobDescriptionDetailPage() {
 
       <div className="bg-white rounded-xl border border-gray-200 p-8">
         <div className="flex items-start justify-between mb-1">
-          <h1 className="text-2xl font-semibold text-gray-900">
-            {jd.title}
-          </h1>
+          <h1 className="text-2xl font-semibold text-gray-900">{jd.title}</h1>
         </div>
         <p className="text-sm text-gray-400 mb-6">
           Created on{' '}
@@ -67,15 +88,29 @@ export default function JobDescriptionDetailPage() {
           >
             Match with a Resume
           </Link>
-          <button
-            disabled
-            title="Coming soon"
-            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 border border-gray-200 cursor-not-allowed"
+          <Link
+            href={`/job-descriptions/${jd.id}/edit`}
+            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors"
           >
             Edit
+          </Link>
+          <button
+            onClick={() => setShowConfirm(true)}
+            className="px-4 py-2 rounded-lg text-sm font-medium text-red-600 border border-red-200 hover:bg-red-50 transition-colors"
+          >
+            Delete
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={showConfirm}
+        title="Delete Job Description"
+        message={`Are you sure you want to delete "${jd.title}"? This action cannot be undone.`}
+        onConfirm={() => deleteMutation.mutate()}
+        onCancel={() => setShowConfirm(false)}
+        isLoading={deleteMutation.isPending}
+      />
     </div>
   );
 }

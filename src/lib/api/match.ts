@@ -21,3 +21,7 @@ export async function createMatch(payload: {
   );
   return res.data.data;
 }
+
+export async function deleteMatch(id: string): Promise<void> {
+  await apiClient.delete(`/match/${id}`);
+}

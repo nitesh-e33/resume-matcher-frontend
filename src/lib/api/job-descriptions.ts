@@ -1,10 +1,9 @@
-import { apiClient } from '../api-client';
-import { ApiResponse, JobDescription } from '@/types';
+import { apiClient } from "../api-client";
+import { ApiResponse, JobDescription } from "@/types";
 
 export async function getJobDescriptions(): Promise<JobDescription[]> {
-  const res = await apiClient.get<ApiResponse<JobDescription[]>>(
-    '/job-descriptions',
-  );
+  const res =
+    await apiClient.get<ApiResponse<JobDescription[]>>("/job-descriptions");
   return res.data.data;
 }
 
@@ -22,8 +21,23 @@ export async function createJobDescription(payload: {
   rawText: string;
 }): Promise<JobDescription> {
   const res = await apiClient.post<ApiResponse<JobDescription>>(
-    '/job-descriptions',
+    "/job-descriptions",
     payload,
   );
   return res.data.data;
+}
+
+export async function updateJobDescription(
+  id: string,
+  payload: { title?: string; rawText?: string },
+): Promise<JobDescription> {
+  const res = await apiClient.patch<ApiResponse<JobDescription>>(
+    `/job-descriptions/${id}`,
+    payload,
+  );
+  return res.data.data;
+}
+
+export async function deleteJobDescription(id: string): Promise<void> {
+  await apiClient.delete(`/job-descriptions/${id}`);
 }
