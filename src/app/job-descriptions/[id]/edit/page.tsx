@@ -8,6 +8,7 @@ import {
   getJobDescriptionById,
   updateJobDescription,
 } from "@/lib/api/job-descriptions";
+import toast from "react-hot-toast";
 
 export default function EditJobDescriptionPage() {
   const params = useParams<{ id: string }>();
@@ -34,9 +35,13 @@ export default function EditJobDescriptionPage() {
   const mutation = useMutation({
     mutationFn: () => updateJobDescription(id, { title, rawText }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["job-descriptions"] });
-      queryClient.invalidateQueries({ queryKey: ["job-descriptions", id] });
+      queryClient.invalidateQueries({ queryKey: ['job-descriptions'] });
+      queryClient.invalidateQueries({ queryKey: ['job-descriptions', id] });
+      toast.success('Job description updated');
       router.push(`/job-descriptions/${id}`);
+    },
+    onError: () => {
+      toast.error('Failed to update job description');
     },
   });
 

@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getJobDescriptions } from '@/lib/api/job-descriptions';
 import { getResumes } from '@/lib/api/resumes';
 import { createMatch } from '@/lib/api/match';
+import toast from 'react-hot-toast';
 
 export default function MatchPage() {
   const searchParams = useSearchParams();
@@ -32,6 +33,10 @@ export default function MatchPage() {
       mutationFn: createMatch,
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['match'] });
+        toast.success('Match analysis complete');
+      },
+      onError: () => {
+        toast.error('Failed to run match. Please try again.');
       },
     });
 

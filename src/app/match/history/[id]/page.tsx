@@ -6,6 +6,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getMatchById, deleteMatch } from "@/lib/api/match";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import toast from "react-hot-toast";
 
 export default function MatchDetailPage() {
   const params = useParams<{ id: string }>();
@@ -22,7 +23,11 @@ export default function MatchDetailPage() {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ["match", id] });
       queryClient.invalidateQueries({ queryKey: ["match"], exact: true });
+      toast.success("Match result deleted");
       router.push("/match/history");
+    },
+    onError: () => {
+      toast.error("Failed to delete match result");
     },
   });
 

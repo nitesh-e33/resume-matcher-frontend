@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createJobDescription } from '@/lib/api/job-descriptions';
+import toast from 'react-hot-toast';
 
 export default function NewJobDescriptionPage() {
   const [title, setTitle] = useState('');
@@ -16,7 +17,11 @@ export default function NewJobDescriptionPage() {
     mutationFn: createJobDescription,
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['job-descriptions'] });
+      toast.success('Job description created successfully');
       router.push(`/job-descriptions/${data.id}`);
+    },
+    onError: () => {
+      toast.error('Failed to create job description');
     },
   });
 

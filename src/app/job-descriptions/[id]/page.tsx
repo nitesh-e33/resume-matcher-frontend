@@ -9,6 +9,7 @@ import {
   deleteJobDescription,
 } from '@/lib/api/job-descriptions';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import toast from 'react-hot-toast';
 
 export default function JobDescriptionDetailPage() {
   const params = useParams<{ id: string }>();
@@ -24,11 +25,12 @@ export default function JobDescriptionDetailPage() {
     },
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ['job-descriptions', id] });
-      queryClient.invalidateQueries({
-        queryKey: ['job-descriptions'],
-        exact: true,
-      });
+      queryClient.invalidateQueries({ queryKey: ['job-descriptions'], exact: true });
+      toast.success('Job description deleted');
       router.push('/job-descriptions');
+    },
+    onError: () => {
+      toast.error('Failed to delete job description');
     },
   });
 

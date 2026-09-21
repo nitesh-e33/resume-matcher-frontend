@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { uploadResume } from '@/lib/api/resumes';
+import toast from 'react-hot-toast';
 
 export default function NewResumePage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -17,7 +18,11 @@ export default function NewResumePage() {
     mutationFn: uploadResume,
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['resumes'] });
+      toast.success('Resume uploaded successfully');
       router.push(`/resumes/${data.id}`);
+    },
+    onError: () => {
+      toast.error('Failed to upload resume');
     },
   });
 

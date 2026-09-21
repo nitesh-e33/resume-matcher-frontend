@@ -29,3 +29,17 @@ export interface ApiResponse<T> {
   message: string;
   data: T;
 }
+
+export interface DashboardStats {
+  totalJobDescriptions: number;
+  totalResumes: number;
+  totalMatches: number;
+  averageScore: number;
+  recentMatches: {
+    id: string;
+    score: number;
+    jobDescriptionTitle: string;
+    resumeFilename: string;
+    createdAt: string;
+  }[];
+}

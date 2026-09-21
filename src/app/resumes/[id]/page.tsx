@@ -6,6 +6,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getResumeById, deleteResume } from '@/lib/api/resumes';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { toast } from 'react-hot-toast/headless';
 
 export default function ResumeDetailPage() {
   const params = useParams<{ id: string }>();
@@ -23,7 +24,11 @@ export default function ResumeDetailPage() {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ['resumes', id] });
       queryClient.invalidateQueries({ queryKey: ['resumes'], exact: true });
+      toast.success("Resume deleted");
       router.push('/resumes');
+    },
+    onError: () => {
+      toast.error("Failed to delete resume");
     },
   });
 
