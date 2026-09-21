@@ -1,11 +1,11 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import Link from "next/link";
-import { useRouter, useParams } from "next/navigation";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getResumeById, deleteResume } from "@/lib/api/resumes";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useParams } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { getResumeById, deleteResume } from '@/lib/api/resumes';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 export default function ResumeDetailPage() {
   const params = useParams<{ id: string }>();
@@ -13,25 +13,22 @@ export default function ResumeDetailPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [showConfirm, setShowConfirm] = useState(false);
+  const [showPdf, setShowPdf] = useState(false);
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      await queryClient.cancelQueries({ queryKey: ["resumes", id] });
+      await queryClient.cancelQueries({ queryKey: ['resumes', id] });
       return deleteResume(id);
     },
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: ["resumes", id] });
-      queryClient.invalidateQueries({ queryKey: ["resumes"], exact: true });
-      router.push("/resumes");
+      queryClient.removeQueries({ queryKey: ['resumes', id] });
+      queryClient.invalidateQueries({ queryKey: ['resumes'], exact: true });
+      router.push('/resumes');
     },
   });
 
-  const {
-    data: resume,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["resumes", id],
+  const { data: resume, isLoading, isError } = useQuery({
+    queryKey: ['resumes', id],
     queryFn: () => getResumeById(id),
     enabled: !!id && !deleteMutation.isPending && !deleteMutation.isSuccess,
   });
@@ -46,6 +43,8 @@ export default function ResumeDetailPage() {
     );
   }
 
+  const pdfUrl = `${process.env.NEXT_PUBLIC_API_URL}/resumes/${id}/file`;
+
   return (
     <div className="max-w-3xl mx-auto">
       <Link
@@ -56,14 +55,32 @@ export default function ResumeDetailPage() {
       </Link>
 
       <div className="bg-white rounded-xl border border-gray-200 p-8">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center text-red-600 text-xs font-semibold shrink-0">
-            PDF
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center text-red-600 text-xs font-semibold shrink-0">
+              PDF
+            </div>
+            <h1 className="text-xl font-semibold text-gray-900 break-all">
+              {resume.originalFilename}
+            </h1>
           </div>
-          <h1 className="text-xl font-semibold text-gray-900 break-all">
-            {resume.originalFilename}
-          </h1>
+          <button
+            onClick={() => setShowPdf((prev) => !prev)}
+            className="shrink-0 px-4 py-2 rounded-lg text-sm font-medium text-blue-600 border border-blue-200 hover:bg-blue-50 transition-colors"
+          >
+            {showPdf ? 'Hide PDF' : 'View PDF'}
+          </button>
         </div>
+
+        {showPdf && (
+          <div className="mb-6 border border-gray-200 rounded-lg overflow-hidden">
+            <iframe
+              src={pdfUrl}
+              className="w-full h-[600px]"
+              title={resume.originalFilename}
+            />
+          </div>
+        )}
 
         <div className="border-t border-gray-100 pt-6">
           <h2 className="text-sm font-medium text-gray-700 mb-2">
@@ -81,6 +98,13 @@ export default function ResumeDetailPage() {
           >
             Match with a Job Description
           </Link>
+          <a
+            href={pdfUrl}
+            download={resume.originalFilename}
+            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors"
+          >
+            Download
+          </a>
           <button
             onClick={() => setShowConfirm(true)}
             className="px-4 py-2 rounded-lg text-sm font-medium text-red-600 border border-red-200 hover:bg-red-50 transition-colors"
