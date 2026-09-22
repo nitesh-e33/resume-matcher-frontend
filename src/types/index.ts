@@ -2,7 +2,11 @@ export interface JobDescription {
   id: string;
   title: string;
   rawText: string;
+  companyName: string | null;
   createdAt: string;
+  updatedAt: string;
+  recruiterId?: string;
+  recruiterName?: string;
 }
 
 export interface Resume {
@@ -42,4 +46,30 @@ export interface DashboardStats {
     resumeFilename: string;
     createdAt: string;
   }[];
+}
+
+export type UserRole = "recruiter" | "candidate";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  role: UserRole;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  user: AuthUser;
+}
+
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  fullName: string;
+  role: UserRole;
+  companyName?: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
 }

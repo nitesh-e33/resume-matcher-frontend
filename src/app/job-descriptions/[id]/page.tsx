@@ -1,41 +1,51 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter, useParams } from 'next/navigation';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter, useParams } from "next/navigation";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 import {
   getJobDescriptionById,
   deleteJobDescription,
-} from '@/lib/api/job-descriptions';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
-import toast from 'react-hot-toast';
+} from "@/lib/api/job-descriptions";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useAuth } from "@/lib/auth-context";
 
 export default function JobDescriptionDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isRecruiter = user?.role === "recruiter";
   const [showConfirm, setShowConfirm] = useState(false);
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      await queryClient.cancelQueries({ queryKey: ['job-descriptions', id] });
+      await queryClient.cancelQueries({ queryKey: ["job-descriptions", id] });
       return deleteJobDescription(id);
     },
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: ['job-descriptions', id] });
-      queryClient.invalidateQueries({ queryKey: ['job-descriptions'], exact: true });
-      toast.success('Job description deleted');
-      router.push('/job-descriptions');
+      queryClient.removeQueries({ queryKey: ["job-descriptions", id] });
+      queryClient.invalidateQueries({
+        queryKey: ["job-descriptions"],
+        exact: true,
+      });
+      toast.success("Job description deleted");
+      router.push("/job-descriptions");
     },
     onError: () => {
-      toast.error('Failed to delete job description');
+      toast.error("Failed to delete job description");
     },
   });
 
-  const { data: jd, isLoading, isError } = useQuery({
-    queryKey: ['job-descriptions', id],
+  const {
+    data: jd,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["job-descriptions", id],
     queryFn: () => getJobDescriptionById(id),
     enabled: !!id && !deleteMutation.isPending && !deleteMutation.isSuccess,
   });
@@ -58,19 +68,20 @@ export default function JobDescriptionDetailPage() {
         href="/job-descriptions"
         className="text-sm text-gray-500 hover:text-gray-700 mb-4 inline-block"
       >
-        ← Back to Job Descriptions
+        ← Back
       </Link>
 
       <div className="bg-white rounded-xl border border-gray-200 p-8">
-        <div className="flex items-start justify-between mb-1">
-          <h1 className="text-2xl font-semibold text-gray-900">{jd.title}</h1>
-        </div>
-        <p className="text-sm text-gray-400 mb-6">
-          Created on{' '}
-          {new Date(jd.createdAt).toLocaleDateString('en-IN', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
+        <h1 className="text-2xl font-semibold text-gray-900">{jd.title}</h1>
+        {jd.companyName && (
+          <p className="text-blue-600 font-medium mt-1">{jd.companyName}</p>
+        )}
+        <p className="text-sm text-gray-400 mt-2 mb-6">
+          Posted on{" "}
+          {new Date(jd.createdAt).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
           })}
         </p>
 
@@ -84,24 +95,36 @@ export default function JobDescriptionDetailPage() {
         </div>
 
         <div className="mt-8 pt-6 border-t border-gray-100 flex gap-3">
-          <Link
-            href={`/match?jobDescriptionId=${jd.id}`}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-          >
-            Match with a Resume
-          </Link>
-          <Link
-            href={`/job-descriptions/${jd.id}/edit`}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors"
-          >
-            Edit
-          </Link>
-          <button
-            onClick={() => setShowConfirm(true)}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-red-600 border border-red-200 hover:bg-red-50 transition-colors"
-          >
-            Delete
-          </button>
+          {!isRecruiter && (
+            <Link
+              href={`/match?jobDescriptionId=${jd.id}`}
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+            >
+              Match with My Resume
+            </Link>
+          )}
+          {isRecruiter && (
+            <>
+              <Link
+                href={`/match?jobDescriptionId=${jd.id}`}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+              >
+                Bulk Match Resumes
+              </Link>
+              <Link
+                href={`/job-descriptions/${jd.id}/edit`}
+                className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors"
+              >
+                Edit
+              </Link>
+              <button
+                onClick={() => setShowConfirm(true)}
+                className="px-4 py-2 rounded-lg text-sm font-medium text-red-600 border border-red-200 hover:bg-red-50 transition-colors"
+              >
+                Delete
+              </button>
+            </>
+          )}
         </div>
       </div>
 
