@@ -73,3 +73,25 @@ export interface LoginPayload {
   email: string;
   password: string;
 }
+
+export type ApplicationStatus =
+  | 'applied'
+  | 'shortlisted'
+  | 'interview'
+  | 'rejected'
+  | 'hired';
+
+export interface Application {
+  id: string;
+  status: ApplicationStatus;
+  createdAt: string;
+  updatedAt: string;
+  candidateId?: string;
+  candidateName?: string;
+  jobDescriptionId?: string;
+  jobDescriptionTitle?: string;
+  companyName?: string | null;
+  resumeId?: string;
+  resumeFilename?: string;
+  matchScore?: number;
+}

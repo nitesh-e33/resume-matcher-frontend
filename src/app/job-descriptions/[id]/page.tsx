@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/job-descriptions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useAuth } from "@/lib/auth-context";
+import { ApplyModal } from "@/components/ApplyModal";
 
 export default function JobDescriptionDetailPage() {
   const params = useParams<{ id: string }>();
@@ -20,6 +21,7 @@ export default function JobDescriptionDetailPage() {
   const { user } = useAuth();
   const isRecruiter = user?.role === "recruiter";
   const [showConfirm, setShowConfirm] = useState(false);
+  const [showApplyModal, setShowApplyModal] = useState(false);
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
@@ -96,15 +98,29 @@ export default function JobDescriptionDetailPage() {
 
         <div className="mt-8 pt-6 border-t border-gray-100 flex gap-3">
           {!isRecruiter && (
-            <Link
-              href={`/match?jobDescriptionId=${jd.id}`}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-            >
-              Match with My Resume
-            </Link>
+            <>
+              <button
+                onClick={() => setShowApplyModal(true)}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+              >
+                Apply Now
+              </button>
+              <Link
+                href={`/match?jobDescriptionId=${jd.id}`}
+                className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors"
+              >
+                Check Match Score
+              </Link>
+            </>
           )}
           {isRecruiter && (
             <>
+              <Link
+                href={`/job-descriptions/${jd.id}/applicants`}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+              >
+                View Applicants
+              </Link>
               <Link
                 href={`/match?jobDescriptionId=${jd.id}`}
                 className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
@@ -135,6 +151,12 @@ export default function JobDescriptionDetailPage() {
         onConfirm={() => deleteMutation.mutate()}
         onCancel={() => setShowConfirm(false)}
         isLoading={deleteMutation.isPending}
+      />
+      <ApplyModal
+        jobDescriptionId={jd.id}
+        jobTitle={jd.title}
+        isOpen={showApplyModal}
+        onClose={() => setShowApplyModal(false)}
       />
     </div>
   );

@@ -9,6 +9,7 @@ import {
   Sparkles,
   History,
   LogOut,
+  ClipboardList,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 
@@ -23,6 +24,7 @@ const candidateNavItems = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, exact: true },
   { label: "Browse Jobs", href: "/job-descriptions", icon: FileText },
   { label: "My Resumes", href: "/resumes", icon: Users },
+    { label: 'My Applications', href: '/applications', icon: ClipboardList },
   { label: "Match", href: "/match", icon: Sparkles, exact: true },
   { label: "Match History", href: "/match/history", icon: History },
 ];
