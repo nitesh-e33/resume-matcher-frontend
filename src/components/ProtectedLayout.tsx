@@ -4,6 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { Sidebar } from "@/components/Sidebar";
+import { TopHeader } from "@/components/TopHeader";
+import { PageTransition } from "@/components/PageTransition";
 
 const PUBLIC_ROUTES = ["/login", "/register"];
 
@@ -36,13 +38,18 @@ export function ProtectedLayout({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
-    return null; // redirect ho raha hai, kuch render mat karo
+    return null;
   }
 
   return (
     <div className="flex">
       <Sidebar />
-      <main className="flex-1 min-h-screen bg-gray-50 p-8">{children}</main>
+      <div className="flex-1 min-h-screen bg-gray-50">
+        <TopHeader />
+        <main className="p-8">
+          <PageTransition>{children}</PageTransition>
+        </main>
+      </div>
     </div>
   );
 }
