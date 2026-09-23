@@ -7,7 +7,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { TopHeader } from "@/components/TopHeader";
 import { PageTransition } from "@/components/PageTransition";
 
-const PUBLIC_ROUTES = ["/login", "/register"];
+const PUBLIC_ROUTES = ["/", "/login", "/register"];
 
 export function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -21,7 +21,7 @@ export function ProtectedLayout({ children }: { children: React.ReactNode }) {
       router.push("/login");
     }
     if (user && isPublicRoute) {
-      router.push("/");
+      router.push("/dashboard");
     }
   }, [user, isLoading, isPublicRoute, router]);
 

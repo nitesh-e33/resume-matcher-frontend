@@ -13,14 +13,14 @@ import {
 import { useAuth } from "@/lib/auth-context";
 
 const recruiterNavItems = [
-  { label: "Dashboard", href: "/", icon: LayoutDashboard, exact: true },
+  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, exact: true },
   { label: "My Job Descriptions", href: "/job-descriptions", icon: FileText },
   { label: "Bulk Match", href: "/match", icon: Sparkles, exact: true },
   { label: "Match History", href: "/match/history", icon: History },
 ];
 
 const candidateNavItems = [
-  { label: "Dashboard", href: "/", icon: LayoutDashboard, exact: true },
+  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, exact: true },
   { label: "Browse Jobs", href: "/job-descriptions", icon: FileText },
   { label: "My Resumes", href: "/resumes", icon: Users },
   { label: "Match", href: "/match", icon: Sparkles, exact: true },
