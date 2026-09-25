@@ -101,3 +101,6 @@ export interface ResumeSuggestions {
   improvementTips: string[];
   overallAdvice: string;
 }
+export interface GeneratedJD {
+  generatedText: string;
+}

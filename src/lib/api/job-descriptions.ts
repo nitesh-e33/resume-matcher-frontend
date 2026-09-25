@@ -41,3 +41,15 @@ export async function updateJobDescription(
 export async function deleteJobDescription(id: string): Promise<void> {
   await apiClient.delete(`/job-descriptions/${id}`);
 }
+
+export async function generateJobDescription(payload: {
+  title: string;
+  keySkills: string;
+  experienceLevel?: string;
+}): Promise<{ generatedText: string }> {
+  const res = await apiClient.post<ApiResponse<{ generatedText: string }>>(
+    '/job-descriptions/generate',
+    payload,
+  );
+  return res.data.data;
+}
