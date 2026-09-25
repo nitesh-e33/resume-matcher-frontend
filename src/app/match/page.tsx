@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getJobDescriptions } from "@/lib/api/job-descriptions";
 import { getResumes } from "@/lib/api/resumes";
-import { createCandidateMatch, createBulkMatch } from "@/lib/api/match";
+import { createCandidateMatch, createBulkMatch, getResumeSuggestions } from "@/lib/api/match";
 import { useAuth } from "@/lib/auth-context";
 import type { MatchResult } from "@/types";
+import { Lightbulb } from "lucide-react";
 
 export default function MatchPage() {
   const { user } = useAuth();
@@ -173,7 +174,12 @@ export default function MatchPage() {
 
       {/* Candidate single result */}
       {!isRecruiter && singleResult && (
-        <MatchResultCard result={singleResult} scoreColor={scoreColor} />
+        <MatchResultCard
+          result={singleResult}
+          scoreColor={scoreColor}
+          resumeId={resumeId}
+          jobDescriptionId={jobDescriptionId}
+        />
       )}
 
       {/* Recruiter bulk results */}
@@ -216,10 +222,22 @@ export default function MatchPage() {
 function MatchResultCard({
   result,
   scoreColor,
+  resumeId,
+  jobDescriptionId,
 }: {
   result: MatchResult;
   scoreColor: (score: number) => string;
+  resumeId: string;
+  jobDescriptionId: string;
 }) {
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  const suggestionsMutation = useMutation({
+    mutationFn: () => getResumeSuggestions({ resumeId, jobDescriptionId }),
+    onSuccess: () => setShowSuggestions(true),
+    onError: () => toast.error('Failed to get suggestions'),
+  });
+
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6 mt-6">
       <div className="flex items-center justify-between mb-6">
@@ -237,9 +255,11 @@ function MatchResultCard({
         {result.summary}
       </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         <div>
-          <h3 className="text-sm font-medium text-green-700 mb-2">Strengths</h3>
+          <h3 className="text-sm font-medium text-green-700 mb-2">
+            Strengths
+          </h3>
           <ul className="space-y-2">
             {result.strengths.map((s, i) => (
               <li key={i} className="text-sm text-gray-600 flex gap-2">
@@ -261,6 +281,64 @@ function MatchResultCard({
           </ul>
         </div>
       </div>
+
+      {!showSuggestions && (
+        <button
+          onClick={() => suggestionsMutation.mutate()}
+          disabled={suggestionsMutation.isPending}
+          className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 border border-blue-200 px-4 py-2 rounded-lg hover:bg-blue-50 disabled:opacity-50 transition-colors"
+        >
+          <Lightbulb size={16} />
+          {suggestionsMutation.isPending
+            ? 'Analyzing...'
+            : 'Get Improvement Suggestions'}
+        </button>
+      )}
+
+      {showSuggestions && suggestionsMutation.data && (
+        <div className="border-t border-gray-100 pt-6 mt-2">
+          <h3 className="text-sm font-medium text-gray-900 mb-3 flex items-center gap-2">
+            <Lightbulb size={16} className="text-amber-500" />
+            How to Improve Your Resume
+          </h3>
+
+          <p className="text-sm text-gray-600 leading-relaxed mb-4 bg-amber-50 p-4 rounded-lg">
+            {suggestionsMutation.data.overallAdvice}
+          </p>
+
+          {suggestionsMutation.data.missingKeywords.length > 0 && (
+            <div className="mb-4">
+              <p className="text-xs font-medium text-gray-500 mb-2">
+                Missing Keywords
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {suggestionsMutation.data.missingKeywords.map((kw, i) => (
+                  <span
+                    key={i}
+                    className="text-xs font-medium bg-red-50 text-red-600 px-2.5 py-1 rounded-full"
+                  >
+                    {kw}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <p className="text-xs font-medium text-gray-500 mb-2">
+              Improvement Tips
+            </p>
+            <ul className="space-y-2">
+              {suggestionsMutation.data.improvementTips.map((tip, i) => (
+                <li key={i} className="text-sm text-gray-600 flex gap-2">
+                  <span className="text-amber-500 shrink-0">→</span>
+                  {tip}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

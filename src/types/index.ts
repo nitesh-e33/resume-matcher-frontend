@@ -75,11 +75,11 @@ export interface LoginPayload {
 }
 
 export type ApplicationStatus =
-  | 'applied'
-  | 'shortlisted'
-  | 'interview'
-  | 'rejected'
-  | 'hired';
+  | "applied"
+  | "shortlisted"
+  | "interview"
+  | "rejected"
+  | "hired";
 
 export interface Application {
   id: string;
@@ -94,4 +94,10 @@ export interface Application {
   resumeId?: string;
   resumeFilename?: string;
   matchScore?: number;
+}
+
+export interface ResumeSuggestions {
+  missingKeywords: string[];
+  improvementTips: string[];
+  overallAdvice: string;
 }
