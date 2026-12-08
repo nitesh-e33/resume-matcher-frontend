@@ -15,6 +15,7 @@ function getGreeting() {
 
 function getPageSection(pathname: string): string {
   if (pathname === "/dashboard") return "Overview";
+  if (pathname.startsWith("/live-jobs")) return "Live External Jobs";
   if (pathname.startsWith("/job-descriptions")) return "Jobs";
   if (pathname.startsWith("/resumes")) return "Resumes";
   if (pathname.startsWith("/applications")) return "Applications";

@@ -27,6 +27,18 @@ export async function createCandidateMatch(payload: {
   return res.data.data;
 }
 
+export async function createExternalMatch(payload: {
+  resumeId: string;
+  jobDescriptionText: string;
+  jobTitle?: string;
+}): Promise<MatchResult> {
+  const res = await apiClient.post<ApiResponse<MatchResult>>(
+    "/match/external",
+    payload,
+  );
+  return res.data.data;
+}
+
 export async function createBulkMatch(payload: {
   jobDescriptionId: string;
   resumeIds?: string[];
@@ -44,7 +56,8 @@ export async function deleteMatch(id: string): Promise<void> {
 
 export async function getResumeSuggestions(payload: {
   resumeId: string;
-  jobDescriptionId: string;
+  jobDescriptionId?: string;
+  jobDescriptionText?: string;
 }): Promise<ResumeSuggestions> {
   const res = await apiClient.post<ApiResponse<ResumeSuggestions>>(
     "/match/suggestions",
@@ -55,7 +68,8 @@ export async function getResumeSuggestions(payload: {
 
 export async function generateCoverLetter(payload: {
   resumeId: string;
-  jobDescriptionId: string;
+  jobDescriptionId?: string;
+  jobDescriptionText?: string;
   tone?: string;
 }): Promise<CoverLetterResult> {
   const res = await apiClient.post<ApiResponse<CoverLetterResult>>(
@@ -67,7 +81,8 @@ export async function generateCoverLetter(payload: {
 
 export async function rewriteResumeBullets(payload: {
   resumeId: string;
-  jobDescriptionId: string;
+  jobDescriptionId?: string;
+  jobDescriptionText?: string;
 }): Promise<BulletRewriteResult> {
   const res = await apiClient.post<ApiResponse<BulletRewriteResult>>(
     "/match/rewrite-bullets",
@@ -78,7 +93,8 @@ export async function rewriteResumeBullets(payload: {
 
 export async function generateInterviewPrep(payload: {
   resumeId: string;
-  jobDescriptionId: string;
+  jobDescriptionId?: string;
+  jobDescriptionText?: string;
 }): Promise<InterviewPrepResult> {
   const res = await apiClient.post<ApiResponse<InterviewPrepResult>>(
     "/match/interview-prep",
@@ -88,7 +104,8 @@ export async function generateInterviewPrep(payload: {
 }
 
 export async function evaluateInterviewAnswer(payload: {
-  jobDescriptionId: string;
+  jobDescriptionId?: string;
+  jobDescriptionText?: string;
   question: string;
   answer: string;
 }): Promise<InterviewEvaluationResult> {

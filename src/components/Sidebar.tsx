@@ -12,6 +12,7 @@ import {
   LogOut,
   ClipboardList,
   Briefcase,
+  Globe,
   X,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
@@ -41,6 +42,7 @@ const candidateNavItems = [
     exact: true,
   },
   { label: "Browse Jobs", href: "/job-descriptions", icon: Briefcase },
+  { label: "Live Jobs", href: "/live-jobs", icon: Globe },
   { label: "My Resumes", href: "/resumes", icon: FileText },
   { label: "Applications", href: "/applications", icon: ClipboardList },
   { label: "AI Match", href: "/match", icon: Sparkles, exact: true },

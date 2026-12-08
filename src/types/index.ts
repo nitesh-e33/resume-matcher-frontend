@@ -153,3 +153,25 @@ export interface InterviewEvaluationResult {
 export interface GeneratedJD {
   generatedText: string;
 }
+
+export interface ExternalJob {
+  id: string;
+  title: string;
+  companyName: string;
+  companyLogo: string | null;
+  publisher: string;
+  location: string;
+  isRemote: boolean;
+  employmentType: string | null;
+  salaryRange: string | null;
+  postedAt: string | null;
+  applyLink: string;
+  description: string;
+}
+
+export interface ExternalJobsSearchResponse {
+  provider: "jsearch" | "public";
+  hasRapidApiKey: boolean;
+  notice?: string;
+  jobs: ExternalJob[];
+}
