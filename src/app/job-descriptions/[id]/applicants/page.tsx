@@ -2,25 +2,23 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { motion, Variants } from "framer-motion";
+import { motion } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { Users } from "lucide-react";
+import { Users, FileText, Calendar } from "lucide-react";
 import {
   getApplicationsForJD,
   updateApplicationStatus,
 } from "@/lib/api/applications";
 import type { ApplicationStatus } from "@/types";
-
-const container: Variants = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.06 } },
-};
-
-const item: Variants = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
-};
+import { ScoreBadge } from "@/components/ui/ScoreRing";
+import {
+  BackLink,
+  EmptyState,
+  SkeletonList,
+  fadeUpItem,
+  staggerContainer,
+} from "@/components/ui/MotionPrimitives";
 
 const statusOptions: { value: ApplicationStatus; label: string }[] = [
   { value: "applied", label: "Applied" },
@@ -31,17 +29,11 @@ const statusOptions: { value: ApplicationStatus; label: string }[] = [
 ];
 
 const statusStyles: Record<ApplicationStatus, string> = {
-  applied: "bg-blue-50 text-blue-600 border-blue-200",
-  shortlisted: "bg-purple-50 text-purple-600 border-purple-200",
-  interview: "bg-amber-50 text-amber-600 border-amber-200",
-  rejected: "bg-red-50 text-red-600 border-red-200",
-  hired: "bg-green-50 text-green-600 border-green-200",
-};
-
-const scoreColor = (score: number) => {
-  if (score >= 75) return "text-green-600 bg-green-50";
-  if (score >= 50) return "text-yellow-600 bg-yellow-50";
-  return "text-red-600 bg-red-50";
+  applied: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  shortlisted: "bg-violet-50 text-violet-700 border-violet-200",
+  interview: "bg-amber-50 text-amber-700 border-amber-200",
+  rejected: "bg-rose-50 text-rose-700 border-rose-200",
+  hired: "bg-emerald-50 text-emerald-700 border-emerald-200",
 };
 
 export default function ApplicantsPage() {
@@ -68,82 +60,73 @@ export default function ApplicantsPage() {
   });
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <Link
-        href={`/job-descriptions/${jobDescriptionId}`}
-        className="text-sm text-gray-500 hover:text-gray-700 mb-4 inline-block"
-      >
-        ← Back to Job Description
-      </Link>
-
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-gray-900">Applicants</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Manage candidates who applied to this job
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div>
+        <BackLink
+          href={`/job-descriptions/${jobDescriptionId}`}
+          label="Back to Job Description"
+        />
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          Applicants
+        </h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Review candidates, inspect resumes, and update hiring stage
         </p>
       </div>
 
-      {isLoading && (
-        <div className="grid gap-4">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-24 bg-gray-100 rounded-2xl animate-pulse"
-            />
-          ))}
-        </div>
-      )}
+      {isLoading && <SkeletonList count={3} />}
 
       {!isLoading && applications?.length === 0 && (
-        <div className="text-center py-16 bg-white rounded-2xl border border-gray-200">
-          <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
-            <Users size={20} className="text-gray-400" />
-          </div>
-          <p className="text-gray-500">No applicants yet.</p>
-        </div>
+        <EmptyState
+          icon={Users}
+          title="No applicants yet"
+          description="Candidates who apply to this role will appear here with their match score and resume."
+        />
       )}
 
       <motion.div
-        variants={container}
+        variants={staggerContainer}
         initial="hidden"
         animate="show"
-        className="grid gap-4"
+        className="grid gap-3.5"
       >
         {applications?.map((app) => (
           <motion.div
             key={app.id}
-            variants={item}
-            className="bg-white rounded-2xl border border-gray-200 p-5"
+            variants={fadeUpItem}
+            className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:border-indigo-200/80 transition-colors"
           >
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h3 className="font-medium text-gray-900">
-                  {app.candidateName}
-                </h3>
-                <Link
-                  href={`/resumes/${app.resumeId}`}
-                  className="text-sm text-blue-600 hover:underline mt-0.5 inline-block"
-                >
-                  {app.resumeFilename}
-                </Link>
-                <p className="text-xs text-gray-400 mt-2">
-                  Applied on{" "}
-                  {new Date(app.createdAt).toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </p>
-              </div>
-              <div className="flex flex-col items-end gap-2 shrink-0">
-                {app.matchScore !== undefined && (
-                  <span
-                    className={`text-xs font-bold px-2.5 py-1 rounded-lg ${scoreColor(
-                      app.matchScore,
-                    )}`}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3.5 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center shrink-0">
+                  {(app.candidateName ?? "C").charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-slate-900 truncate">
+                    {app.candidateName}
+                  </h3>
+                  <Link
+                    href={`/resumes/${app.resumeId}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline mt-0.5 font-mono"
                   >
-                    {app.matchScore}% match
-                  </span>
+                    <FileText size={12} />
+                    {app.resumeFilename}
+                  </Link>
+                  <p className="inline-flex items-center gap-1 text-xs text-slate-400 mt-1.5 block">
+                    <Calendar size={11} />
+                    Applied on{" "}
+                    {new Date(app.createdAt).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center sm:flex-col sm:items-end gap-2 shrink-0">
+                {app.matchScore !== undefined && (
+                  <ScoreBadge score={app.matchScore} suffix="% match" size="sm" />
                 )}
                 <select
                   value={app.status}
@@ -154,7 +137,7 @@ export default function ApplicantsPage() {
                     })
                   }
                   disabled={statusMutation.isPending}
-                  className={`text-xs font-semibold px-3 py-1.5 rounded-full border focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer ${statusStyles[app.status]}`}
+                  className={`text-xs font-semibold px-3 py-1.5 rounded-full border focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer transition-colors ${statusStyles[app.status]}`}
                 >
                   {statusOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>

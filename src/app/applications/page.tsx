@@ -1,36 +1,61 @@
 "use client";
 
-import { motion, Variants } from "framer-motion";
+import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Building2, FileText, Calendar } from "lucide-react";
 import { getMyApplications } from "@/lib/api/applications";
 import type { ApplicationStatus } from "@/types";
+import {
+  EmptyState,
+  SkeletonList,
+  StatusBadge,
+  fadeUpItem,
+  staggerContainer,
+} from "@/components/ui/MotionPrimitives";
 
-const container: Variants = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.06 } },
-};
+const pipelineStages: ApplicationStatus[] = [
+  "applied",
+  "shortlisted",
+  "interview",
+  "hired",
+];
 
-const item: Variants = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
-};
+function PipelineBar({ status }: { status: ApplicationStatus }) {
+  if (status === "rejected") {
+    return (
+      <div className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs text-rose-600 font-medium">
+        <span className="w-2 h-2 rounded-full bg-rose-500" />
+        Application closed at review stage
+      </div>
+    );
+  }
 
-const statusStyles: Record<ApplicationStatus, string> = {
-  applied: "bg-blue-50 text-blue-600",
-  shortlisted: "bg-purple-50 text-purple-600",
-  interview: "bg-amber-50 text-amber-600",
-  rejected: "bg-red-50 text-red-600",
-  hired: "bg-green-50 text-green-600",
-};
+  const currentIdx = pipelineStages.indexOf(status);
 
-const statusLabels: Record<ApplicationStatus, string> = {
-  applied: "Applied",
-  shortlisted: "Shortlisted",
-  interview: "Interview",
-  rejected: "Rejected",
-  hired: "Hired",
-};
+  return (
+    <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-4 gap-2">
+      {pipelineStages.map((stage, idx) => {
+        const completed = idx <= currentIdx;
+        return (
+          <div key={stage} className="space-y-1">
+            <div
+              className={`h-1.5 rounded-full transition-colors ${
+                completed ? "bg-indigo-600" : "bg-slate-100"
+              }`}
+            />
+            <p
+              className={`text-[11px] capitalize font-medium ${
+                completed ? "text-slate-700" : "text-slate-400"
+              }`}
+            >
+              {stage}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function MyApplicationsPage() {
   const { data: applications, isLoading } = useQuery({
@@ -39,73 +64,70 @@ export default function MyApplicationsPage() {
   });
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-gray-900">
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           My Applications
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Track the status of jobs you&apos;ve applied to
+        <p className="text-sm text-slate-500 mt-0.5">
+          Track live hiring progress across all roles you&apos;ve applied to
         </p>
       </div>
 
-      {isLoading && (
-        <div className="grid gap-4">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-24 bg-gray-100 rounded-2xl animate-pulse"
-            />
-          ))}
-        </div>
-      )}
+      {isLoading && <SkeletonList count={3} height="h-32" />}
 
       {!isLoading && applications?.length === 0 && (
-        <div className="text-center py-16 bg-white rounded-2xl border border-gray-200">
-          <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
-            <ClipboardList size={20} className="text-gray-400" />
-          </div>
-          <p className="text-gray-500">No applications yet.</p>
-        </div>
+        <EmptyState
+          icon={ClipboardList}
+          title="No applications yet"
+          description="Browse open roles and apply with one of your uploaded resumes."
+          actionLabel="Browse Jobs"
+          actionHref="/job-descriptions"
+        />
       )}
 
       <motion.div
-        variants={container}
+        variants={staggerContainer}
         initial="hidden"
         animate="show"
-        className="grid gap-4"
+        className="grid gap-3.5"
       >
         {applications?.map((app) => (
           <motion.div
             key={app.id}
-            variants={item}
-            className="bg-white rounded-2xl border border-gray-200 p-5"
+            variants={fadeUpItem}
+            className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:border-indigo-200/80 transition-colors"
           >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <h3 className="font-medium text-gray-900">
+                <h3 className="font-semibold text-slate-900 text-base">
                   {app.jobDescriptionTitle}
                 </h3>
                 {app.companyName && (
-                  <p className="text-sm text-blue-600 font-medium mt-0.5">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 mt-0.5">
+                    <Building2 size={12} />
                     {app.companyName}
                   </p>
                 )}
-                <p className="text-xs text-gray-400 mt-2">
-                  Applied with {app.resumeFilename} on{" "}
-                  {new Date(app.createdAt).toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 mt-2">
+                  <span className="inline-flex items-center gap-1 font-mono">
+                    <FileText size={12} className="text-slate-400" />
+                    {app.resumeFilename}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar size={12} className="text-slate-400" />
+                    {new Date(app.createdAt).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
               </div>
-              <span
-                className={`text-xs font-semibold px-3 py-1.5 rounded-full shrink-0 ${statusStyles[app.status]}`}
-              >
-                {statusLabels[app.status]}
-              </span>
+              <StatusBadge status={app.status} />
             </div>
+
+            <PipelineBar status={app.status} />
           </motion.div>
         ))}
       </motion.div>

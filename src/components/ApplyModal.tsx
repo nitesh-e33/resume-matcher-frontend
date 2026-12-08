@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { X } from "lucide-react";
+import { X, Send, FileText } from "lucide-react";
 import { getResumes } from "@/lib/api/resumes";
 import { applyToJob } from "@/lib/api/applications";
+import { ModalShell } from "@/components/ui/ModalShell";
 
 interface ApplyModalProps {
   jobDescriptionId: string;
@@ -37,65 +38,84 @@ export function ApplyModal({
       onClose();
       setResumeId("");
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const err = error as { response?: { data?: { message?: string } } };
       const message =
-        error?.response?.data?.message ?? "Failed to submit application";
+        err?.response?.data?.message ?? "Failed to submit application";
       toast.error(message);
     },
   });
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 backdrop-blur-sm px-4">
-      <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900">Apply</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
-          >
-            <X size={20} />
-          </button>
+    <ModalShell isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
+      <div className="flex items-start justify-between gap-4 mb-5">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+            <Send size={18} />
+          </div>
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              Submit Application
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+              Applying to <span className="font-medium text-slate-700">{jobTitle}</span>
+            </p>
+          </div>
         </div>
-        <p className="text-sm text-gray-500 mb-4">
-          Applying to{" "}
-          <span className="font-medium text-gray-700">{jobTitle}</span>
-        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+        >
+          <X size={18} />
+        </button>
+      </div>
 
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">
+      <div className="mb-6">
+        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
           Select Resume
         </label>
-        <select
-          value={resumeId}
-          onChange={(e) => setResumeId(e.target.value)}
-          disabled={isLoading}
-          className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 mb-5"
-        >
-          <option value="">Choose a resume</option>
-          {resumes?.map((resume) => (
-            <option key={resume.id} value={resume.id}>
-              {resume.originalFilename}
+        <div className="relative">
+          <FileText
+            size={16}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+          />
+          <select
+            value={resumeId}
+            onChange={(e) => setResumeId(e.target.value)}
+            disabled={isLoading}
+            className="w-full border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+          >
+            <option value="">
+              {isLoading ? "Loading your resumes..." : "Choose a resume"}
             </option>
-          ))}
-        </select>
-
-        <div className="flex gap-3">
-          <button
-            onClick={() => mutation.mutate({ jobDescriptionId, resumeId })}
-            disabled={!resumeId || mutation.isPending}
-            className="flex-1 bg-blue-600 text-white py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
-          >
-            {mutation.isPending ? "Submitting..." : "Submit Application"}
-          </button>
-          <button
-            onClick={onClose}
-            className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors"
-          >
-            Cancel
-          </button>
+            {resumes?.map((resume) => (
+              <option key={resume.id} value={resume.id}>
+                {resume.originalFilename}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
-    </div>
+
+      <div className="flex justify-end gap-2.5">
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => mutation.mutate({ jobDescriptionId, resumeId })}
+          disabled={!resumeId || mutation.isPending}
+          className="inline-flex items-center gap-2 bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-sm shadow-indigo-600/20 cursor-pointer"
+        >
+          <Send size={14} />
+          {mutation.isPending ? "Submitting..." : "Submit Application"}
+        </button>
+      </div>
+    </ModalShell>
   );
 }

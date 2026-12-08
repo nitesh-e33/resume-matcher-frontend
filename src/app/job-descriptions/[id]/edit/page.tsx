@@ -8,6 +8,7 @@ import {
   getJobDescriptionById,
   updateJobDescription,
 } from "@/lib/api/job-descriptions";
+import { BackLink, SkeletonList } from "@/components/ui/MotionPrimitives";
 import toast from "react-hot-toast";
 
 export default function EditJobDescriptionPage() {
@@ -35,13 +36,13 @@ export default function EditJobDescriptionPage() {
   const mutation = useMutation({
     mutationFn: () => updateJobDescription(id, { title, rawText }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['job-descriptions'] });
-      queryClient.invalidateQueries({ queryKey: ['job-descriptions', id] });
-      toast.success('Job description updated');
+      queryClient.invalidateQueries({ queryKey: ["job-descriptions"] });
+      queryClient.invalidateQueries({ queryKey: ["job-descriptions", id] });
+      toast.success("Job description updated");
       router.push(`/job-descriptions/${id}`);
     },
     onError: () => {
-      toast.error('Failed to update job description');
+      toast.error("Failed to update job description");
     },
   });
 
@@ -51,71 +52,79 @@ export default function EditJobDescriptionPage() {
   };
 
   if (isLoading) {
-    return <div className="max-w-2xl mx-auto text-gray-500">Loading...</div>;
+    return (
+      <div className="max-w-2xl mx-auto">
+        <SkeletonList count={2} height="h-32" />
+      </div>
+    );
   }
 
   return (
     <div className="max-w-2xl mx-auto">
-      <Link
-        href={`/job-descriptions/${id}`}
-        className="text-sm text-gray-500 hover:text-gray-700 mb-4 inline-block"
-      >
-        ← Back
-      </Link>
+      <BackLink href={`/job-descriptions/${id}`} label="Back to Job" />
 
-      <h1 className="text-2xl font-semibold text-gray-900 mb-1">
-        Edit Job Description
-      </h1>
-      <p className="text-sm text-gray-500 mb-6">Update the job details</p>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          Edit Job Description
+        </h1>
+        <p className="text-sm text-slate-500 mt-1">
+          Update the role title or full description
+        </p>
+      </div>
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-xl border border-gray-200 p-6"
+        className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-5"
       >
-        <div className="mb-5">
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Title
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            Role Title
           </label>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
-            className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
           />
         </div>
 
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Job Description
-          </label>
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Job Description
+            </label>
+            <span className="text-xs text-slate-400 tabular-nums">
+              {rawText.length} chars
+            </span>
+          </div>
           <textarea
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
             required
             minLength={20}
-            rows={10}
-            className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            rows={11}
+            className="w-full border border-slate-200 rounded-xl px-3.5 py-3 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-y leading-relaxed"
           />
         </div>
 
         {mutation.isError && (
-          <p className="text-red-600 text-sm mb-4">
+          <p className="text-rose-600 text-sm">
             Failed to update. Please try again.
           </p>
         )}
 
-        <div className="flex gap-3">
+        <div className="flex items-center gap-3 pt-2">
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="bg-blue-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-sm shadow-indigo-600/20 cursor-pointer"
           >
             {mutation.isPending ? "Saving..." : "Save Changes"}
           </button>
           <Link
             href={`/job-descriptions/${id}`}
-            className="px-5 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors"
+            className="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors"
           >
             Cancel
           </Link>

@@ -4,10 +4,21 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { motion, AnimatePresence } from "framer-motion";
 import { getResumeById, deleteResume, askAboutResume } from "@/lib/api/resumes";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { toast } from "react-hot-toast/headless";
-import { MessageCircleQuestion, Send } from "lucide-react";
+import { BackLink, SkeletonList } from "@/components/ui/MotionPrimitives";
+import toast from "react-hot-toast";
+import {
+  MessageCircleQuestion,
+  Send,
+  Eye,
+  EyeOff,
+  Download,
+  Trash2,
+  Sparkles,
+  FileText,
+} from "lucide-react";
 
 export default function ResumeDetailPage() {
   const params = useParams<{ id: string }>();
@@ -64,124 +75,173 @@ export default function ResumeDetailPage() {
   });
 
   if (isLoading) {
-    return <div className="max-w-3xl mx-auto text-gray-500">Loading...</div>;
+    return (
+      <div className="max-w-3xl mx-auto">
+        <SkeletonList count={2} height="h-36" />
+      </div>
+    );
   }
 
   if (isError || !resume) {
     return (
-      <div className="max-w-3xl mx-auto text-red-600">Resume not found.</div>
+      <div className="max-w-3xl mx-auto bg-white rounded-2xl border border-rose-200 p-8 text-center">
+        <p className="text-rose-600 font-medium">Resume not found.</p>
+        <div className="mt-4">
+          <BackLink href="/resumes" label="Back to Resumes" />
+        </div>
+      </div>
     );
   }
 
   const pdfUrl = `${process.env.NEXT_PUBLIC_API_URL}/resumes/${id}/file`;
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <Link
-        href="/resumes"
-        className="text-sm text-gray-500 hover:text-gray-700 mb-4 inline-block"
-      >
-        ← Back to Resumes
-      </Link>
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div>
+        <BackLink href="/resumes" label="Back to Resumes" />
 
-      <div className="bg-white rounded-xl border border-gray-200 p-8">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center text-red-600 text-xs font-semibold shrink-0">
-              PDF
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xs space-y-6"
+        >
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
+                <FileText size={20} />
+              </div>
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">
+                  PDF Resume
+                </span>
+                <h1 className="text-lg sm:text-xl font-bold text-slate-900 break-all mt-1">
+                  {resume.originalFilename}
+                </h1>
+              </div>
             </div>
-            <h1 className="text-xl font-semibold text-gray-900 break-all">
-              {resume.originalFilename}
-            </h1>
-          </div>
-          <button
-            onClick={() => setShowPdf((prev) => !prev)}
-            className="shrink-0 px-4 py-2 rounded-lg text-sm font-medium text-blue-600 border border-blue-200 hover:bg-blue-50 transition-colors"
-          >
-            {showPdf ? "Hide PDF" : "View PDF"}
-          </button>
-        </div>
 
-        {showPdf && (
-          <div className="mb-6 border border-gray-200 rounded-lg overflow-hidden">
-            <iframe
-              src={pdfUrl}
-              className="w-full h-[600px]"
-              title={resume.originalFilename}
-            />
-          </div>
-        )}
-
-        <div className="border-t border-gray-100 pt-6">
-          <h2 className="text-sm font-medium text-gray-700 mb-2">
-            Extracted Text Preview
-          </h2>
-          <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">
-            {resume.textPreview}
-          </p>
-        </div>
-
-        <div className="border-t border-gray-100 pt-6 mt-6">
-          <h2 className="text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
-            <MessageCircleQuestion size={16} className="text-blue-500" />
-            Ask About This Resume
-          </h2>
-
-          {qaHistory.length > 0 && (
-            <div className="space-y-4 mb-4">
-              {qaHistory.map((qa, i) => (
-                <div key={i}>
-                  <p className="text-sm font-medium text-gray-900 mb-1.5">
-                    {qa.question}
-                  </p>
-                  <p className="text-sm text-gray-600 leading-relaxed bg-gray-50 p-3 rounded-lg">
-                    {qa.answer}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <form onSubmit={handleAsk} className="flex gap-2">
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="e.g. Does this candidate have AWS experience?"
-              className="flex-1 border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
             <button
-              type="submit"
-              disabled={!question.trim() || askMutation.isPending}
-              className="bg-blue-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+              type="button"
+              onClick={() => setShowPdf((prev) => !prev)}
+              className="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 hover:bg-indigo-100/70 transition-colors cursor-pointer"
             >
-              <Send size={14} />
-              {askMutation.isPending ? "Asking..." : "Ask"}
+              {showPdf ? <EyeOff size={15} /> : <Eye size={15} />}
+              {showPdf ? "Hide PDF" : "View PDF"}
             </button>
-          </form>
-        </div>
+          </div>
 
-        <div className="mt-8 pt-6 border-t border-gray-100 flex gap-3">
-          <Link
-            href={`/match?resumeId=${resume.id}`}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-          >
-            Match with a Job Description
-          </Link>
-          <a
-            href={pdfUrl}
-            download={resume.originalFilename}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors"
-          >
-            Download
-          </a>
-          <button
-            onClick={() => setShowConfirm(true)}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-red-600 border border-red-200 hover:bg-red-50 transition-colors"
-          >
-            Delete
-          </button>
-        </div>
+          {/* Embedded PDF Viewer */}
+          <AnimatePresence>
+            {showPdf && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.25 }}
+                className="overflow-hidden"
+              >
+                <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-100">
+                  <iframe
+                    src={pdfUrl}
+                    className="w-full h-[580px]"
+                    title={resume.originalFilename}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Extracted Text */}
+          <div>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+              Extracted Text Preview
+            </h2>
+            <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap bg-slate-50/80 border border-slate-200/70 rounded-xl p-5 max-h-80 overflow-y-auto">
+              {resume.textPreview}
+            </div>
+          </div>
+
+          {/* AI Resume Q&A */}
+          <div className="border-t border-slate-100 pt-6">
+            <h2 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2">
+              <span className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center">
+                <MessageCircleQuestion size={15} />
+              </span>
+              Ask AI About This Resume
+            </h2>
+
+            {qaHistory.length > 0 && (
+              <div className="space-y-3.5 mb-4">
+                {qaHistory.map((qa, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="space-y-2"
+                  >
+                    <div className="flex justify-end">
+                      <div className="bg-indigo-600 text-white text-sm px-4 py-2 rounded-2xl rounded-tr-sm max-w-[85%] shadow-xs">
+                        {qa.question}
+                      </div>
+                    </div>
+                    <div className="flex justify-start">
+                      <div className="bg-slate-50 border border-slate-200/80 text-slate-700 text-sm px-4 py-3 rounded-2xl rounded-tl-sm max-w-[90%] leading-relaxed">
+                        {qa.answer}
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+
+            <form onSubmit={handleAsk} className="flex gap-2">
+              <input
+                type="text"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder="e.g. Does this candidate have AWS experience?"
+                className="flex-1 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+              />
+              <button
+                type="submit"
+                disabled={!question.trim() || askMutation.isPending}
+                className="bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+              >
+                <Send size={14} />
+                {askMutation.isPending ? "Asking..." : "Ask"}
+              </button>
+            </form>
+          </div>
+
+          {/* Action Bar */}
+          <div className="pt-5 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
+            <Link
+              href={`/match?resumeId=${resume.id}`}
+              className="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-600/20"
+            >
+              <Sparkles size={15} />
+              Match with a Job Description
+            </Link>
+            <a
+              href={pdfUrl}
+              download={resume.originalFilename}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 transition-colors"
+            >
+              <Download size={14} />
+              Download
+            </a>
+            <button
+              type="button"
+              onClick={() => setShowConfirm(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-rose-600 border border-rose-200 hover:bg-rose-50 transition-colors ml-auto cursor-pointer"
+            >
+              <Trash2 size={14} />
+              Delete
+            </button>
+          </div>
+        </motion.div>
       </div>
 
       <ConfirmDialog

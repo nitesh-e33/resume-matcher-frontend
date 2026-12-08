@@ -1,11 +1,14 @@
-'use client';
+"use client";
 
-import { useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { uploadResume } from '@/lib/api/resumes';
-import toast from 'react-hot-toast';
+import { useState, useRef } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { UploadCloud, FileText, X } from "lucide-react";
+import { uploadResume } from "@/lib/api/resumes";
+import { BackLink } from "@/components/ui/MotionPrimitives";
+import toast from "react-hot-toast";
 
 export default function NewResumePage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -17,18 +20,18 @@ export default function NewResumePage() {
   const mutation = useMutation({
     mutationFn: uploadResume,
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['resumes'] });
-      toast.success('Resume uploaded successfully');
+      queryClient.invalidateQueries({ queryKey: ["resumes"] });
+      toast.success("Resume uploaded successfully");
       router.push(`/resumes/${data.id}`);
     },
     onError: () => {
-      toast.error('Failed to upload resume');
+      toast.error("Failed to upload resume");
     },
   });
 
   const handleFileSelect = (file: File) => {
-    if (file.type !== 'application/pdf') {
-      alert('Only PDF files are allowed');
+    if (file.type !== "application/pdf") {
+      toast.error("Only PDF files are allowed");
       return;
     }
     setSelectedFile(file);
@@ -50,25 +53,25 @@ export default function NewResumePage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <Link
-        href="/resumes"
-        className="text-sm text-gray-500 hover:text-gray-700 mb-4 inline-block"
-      >
-        ← Back to Resumes
-      </Link>
+      <BackLink href="/resumes" label="Back to Resumes" />
 
-      <h1 className="text-2xl font-semibold text-gray-900 mb-1">
-        Upload Resume
-      </h1>
-      <p className="text-sm text-gray-500 mb-6">
-        Upload a PDF resume to extract and store its content
-      </p>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          Upload Resume
+        </h1>
+        <p className="text-sm text-slate-500 mt-1">
+          Upload a PDF resume — we&apos;ll extract its text automatically for AI
+          matching
+        </p>
+      </div>
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-xl border border-gray-200 p-6"
+        className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6"
       >
-        <div
+        <motion.div
+          animate={{ scale: isDragging ? 1.01 : 1 }}
+          transition={{ duration: 0.15 }}
           onDragOver={(e) => {
             e.preventDefault();
             setIsDragging(true);
@@ -76,10 +79,12 @@ export default function NewResumePage() {
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-colors ${
+          className={`border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all ${
             isDragging
-              ? 'border-blue-400 bg-blue-50'
-              : 'border-gray-300 hover:border-gray-400'
+              ? "border-indigo-500 bg-indigo-50/70"
+              : selectedFile
+                ? "border-emerald-300 bg-emerald-50/30"
+                : "border-slate-200 hover:border-indigo-300 hover:bg-slate-50/60"
           }`}
         >
           <input
@@ -94,15 +99,15 @@ export default function NewResumePage() {
           />
 
           {selectedFile ? (
-            <div>
-              <div className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center text-red-600 text-xs font-semibold mx-auto mb-3">
-                PDF
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 text-xs font-bold mb-3">
+                <FileText size={20} />
               </div>
-              <p className="text-sm font-medium text-gray-900">
+              <p className="text-sm font-semibold text-slate-900">
                 {selectedFile.name}
               </p>
-              <p className="text-xs text-gray-500 mt-1">
-                {(selectedFile.size / 1024).toFixed(1)} KB
+              <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                {(selectedFile.size / 1024).toFixed(1)} KB · PDF Document
               </p>
               <button
                 type="button"
@@ -110,40 +115,44 @@ export default function NewResumePage() {
                   e.stopPropagation();
                   setSelectedFile(null);
                 }}
-                className="text-xs text-red-600 hover:underline mt-2"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 mt-3 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
               >
-                Remove
+                <X size={13} />
+                Remove file
               </button>
             </div>
           ) : (
-            <div>
-              <p className="text-sm font-medium text-gray-700">
-                Click to browse or drag a PDF here
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center mb-3">
+                <UploadCloud size={22} />
+              </div>
+              <p className="text-sm font-semibold text-slate-800">
+                Click to browse or drag &amp; drop a PDF
               </p>
-              <p className="text-xs text-gray-400 mt-1">
-                PDF files only
+              <p className="text-xs text-slate-400 mt-1">
+                PDF format only • Instant text extraction
               </p>
             </div>
           )}
-        </div>
+        </motion.div>
 
         {mutation.isError && (
-          <p className="text-red-600 text-sm mt-4">
+          <p className="text-rose-600 text-sm mt-4">
             Failed to upload resume. Please try again.
           </p>
         )}
 
-        <div className="flex gap-3 mt-6">
+        <div className="flex items-center gap-3 mt-6 pt-4 border-t border-slate-100">
           <button
             type="submit"
             disabled={!selectedFile || mutation.isPending}
-            className="bg-blue-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-sm shadow-indigo-600/20 cursor-pointer"
           >
-            {mutation.isPending ? 'Uploading...' : 'Upload Resume'}
+            {mutation.isPending ? "Uploading & Extracting..." : "Upload Resume"}
           </button>
           <Link
             href="/resumes"
-            className="px-5 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors"
+            className="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors"
           >
             Cancel
           </Link>

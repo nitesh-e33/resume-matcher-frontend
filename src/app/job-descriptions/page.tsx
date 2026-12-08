@@ -2,21 +2,25 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { motion, Variants } from "framer-motion";
+import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
-import { Briefcase, ArrowRight, Search } from "lucide-react";
+import {
+  Briefcase,
+  ArrowRight,
+  Search,
+  Plus,
+  Building2,
+  Calendar,
+  X,
+} from "lucide-react";
 import { getJobDescriptions } from "@/lib/api/job-descriptions";
 import { useAuth } from "@/lib/auth-context";
-
-const container: Variants = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.06 } },
-};
-
-const item: Variants = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
-};
+import {
+  EmptyState,
+  SkeletonList,
+  fadeUpItem,
+  staggerContainer,
+} from "@/components/ui/MotionPrimitives";
 
 export default function JobDescriptionsPage() {
   const { user } = useAuth();
@@ -40,118 +44,131 @@ export default function JobDescriptionsPage() {
   }, [jobDescriptions, search]);
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-8">
+    <div className="max-w-5xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">
-            {isRecruiter ? "My Job Descriptions" : "Browse Jobs"}
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {isRecruiter ? "Job Descriptions" : "Browse Open Roles"}
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-slate-500 mt-0.5">
             {isRecruiter
-              ? "Manage job descriptions used for resume matching"
-              : "Find jobs and match your resume against them"}
+              ? "Manage posted roles, review applicants, and run bulk resume matches"
+              : "Explore job postings, check AI compatibility, and submit applications"}
           </p>
         </div>
         {isRecruiter && (
           <Link
             href="/job-descriptions/new"
-            className="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm shadow-blue-600/20"
+            className="inline-flex items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-600/20"
           >
-            + New Job Description
+            <Plus size={16} />
+            New Job Description
           </Link>
         )}
       </div>
 
-      {!isRecruiter && (
-        <div className="relative mb-6 max-w-md">
+      {/* Search bar (for everyone when jobs exist, or always for candidates) */}
+      {(!isRecruiter || (jobDescriptions && jobDescriptions.length > 0)) && (
+        <div className="relative max-w-md">
           <Search
             size={16}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
           />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by title or company..."
-            className="w-full border border-gray-300 rounded-lg pl-10 pr-3.5 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+            placeholder="Search by job title or company..."
+            className="w-full border border-slate-200 rounded-xl pl-10 pr-9 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
           />
-        </div>
-      )}
-
-      {isLoading && (
-        <div className="grid gap-4">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-32 bg-gray-100 rounded-2xl animate-pulse"
-            />
-          ))}
-        </div>
-      )}
-
-      {!isLoading && filtered.length === 0 && (
-        <div className="text-center py-16 bg-white rounded-2xl border border-gray-200">
-          <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
-            <Briefcase size={20} className="text-gray-400" />
-          </div>
-          <p className="text-gray-500">
-            {isRecruiter ? "No job descriptions yet." : "No jobs found."}
-          </p>
-          {isRecruiter && (
-            <Link
-              href="/job-descriptions/new"
-              className="text-blue-600 text-sm font-medium mt-2 inline-block hover:underline"
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
-              Create your first one →
-            </Link>
+              <X size={15} />
+            </button>
           )}
         </div>
       )}
 
+      {isLoading && <SkeletonList count={4} height="h-32" />}
+
+      {!isLoading && filtered.length === 0 && (
+        <EmptyState
+          icon={Briefcase}
+          title={
+            search
+              ? "No matching jobs found"
+              : isRecruiter
+                ? "No job descriptions yet"
+                : "No open jobs available"
+          }
+          description={
+            search
+              ? "Try adjusting your search keywords."
+              : isRecruiter
+                ? "Create your first job description manually or generate one with AI."
+                : "Check back soon for new opportunities."
+          }
+          actionLabel={
+            isRecruiter && !search ? "Create Job Description" : undefined
+          }
+          actionHref={
+            isRecruiter && !search ? "/job-descriptions/new" : undefined
+          }
+        />
+      )}
+
       <motion.div
-        variants={container}
+        variants={staggerContainer}
         initial="hidden"
         animate="show"
-        className="grid gap-4"
+        className="grid gap-3.5"
       >
         {filtered.map((jd) => (
-          <motion.div key={jd.id} variants={item}>
+          <motion.div key={jd.id} variants={fadeUpItem}>
             <Link
               href={`/job-descriptions/${jd.id}`}
-              className="group block bg-white rounded-2xl border border-gray-200 p-5 hover:border-blue-200 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden"
+              className="group block bg-white rounded-2xl border border-slate-200/80 p-5 hover:border-indigo-200 hover:shadow-md hover:shadow-slate-900/[0.04] hover:-translate-y-0.5 transition-all duration-200"
             >
-              <div className="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 opacity-[0.05] group-hover:opacity-[0.1] transition-opacity" />
-
-              <div className="flex items-start gap-4 relative z-10">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-sm">
-                  <Briefcase size={16} className="text-white" />
+              <div className="flex items-start gap-4">
+                <div className="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 font-bold text-sm">
+                  {jd.companyName
+                    ? jd.companyName.charAt(0).toUpperCase()
+                    : <Briefcase size={18} />}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h3 className="font-medium text-gray-900 text-base">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-slate-900 text-base group-hover:text-indigo-700 transition-colors truncate">
                         {jd.title}
                       </h3>
                       {jd.companyName && (
-                        <p className="text-sm text-blue-600 font-medium mt-0.5">
+                        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 mt-0.5">
+                          <Building2 size={12} />
                           {jd.companyName}
                         </p>
                       )}
                     </div>
-                    <span className="text-xs text-gray-400 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-full shrink-0 tabular-nums">
+                      <Calendar size={11} />
                       {new Date(jd.createdAt).toLocaleDateString("en-IN", {
                         day: "numeric",
                         month: "short",
                       })}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-500 mt-2 line-clamp-2 leading-relaxed">
+
+                  <p className="text-sm text-slate-500 mt-2.5 line-clamp-2 leading-relaxed">
                     {jd.rawText}
                   </p>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 mt-3 group-hover:gap-1.5 transition-all">
-                    View full details
-                    <ArrowRight size={12} />
-                  </span>
+
+                  <div className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 group-hover:gap-2 transition-all">
+                    View details
+                    <ArrowRight size={13} />
+                  </div>
                 </div>
               </div>
             </Link>

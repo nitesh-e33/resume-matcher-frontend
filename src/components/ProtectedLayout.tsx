@@ -1,7 +1,9 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { Sidebar } from "@/components/Sidebar";
 import { TopHeader } from "@/components/TopHeader";
@@ -14,6 +16,7 @@ export function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isPublicRoute = PUBLIC_ROUTES.includes(pathname);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (isLoading) return;
@@ -27,8 +30,17 @@ export function ProtectedLayout({ children }: { children: React.ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <p className="text-gray-500 text-sm">Loading...</p>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 gap-3">
+        <motion.div
+          animate={{ scale: [1, 1.08, 1], opacity: [0.85, 1, 0.85] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+          className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-600/25"
+        >
+          <Sparkles size={20} className="text-white" />
+        </motion.div>
+        <p className="text-slate-500 text-xs font-medium tracking-wide">
+          Loading workspace...
+        </p>
       </div>
     );
   }
@@ -42,11 +54,14 @@ export function ProtectedLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex">
-      <Sidebar />
-      <div className="flex-1 min-h-screen bg-gray-50">
-        <TopHeader />
-        <main className="p-8">
+    <div className="flex min-h-screen bg-slate-50">
+      <Sidebar
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
+      <div className="flex-1 min-w-0 flex flex-col">
+        <TopHeader onOpenMenu={() => setMobileMenuOpen(true)} />
+        <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8">
           <PageTransition>{children}</PageTransition>
         </main>
       </div>

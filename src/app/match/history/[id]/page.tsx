@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { CheckCircle2, XCircle, Trash2 } from "lucide-react";
 import { getMatchById, deleteMatch } from "@/lib/api/match";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ScoreBadge, ScoreRing } from "@/components/ui/ScoreRing";
+import { BackLink, SkeletonList } from "@/components/ui/MotionPrimitives";
 import toast from "react-hot-toast";
 
 export default function MatchDetailPage() {
@@ -41,99 +44,112 @@ export default function MatchDetailPage() {
     enabled: !!id && !deleteMutation.isPending && !deleteMutation.isSuccess,
   });
 
-  const scoreColor = (score: number) => {
-    if (score >= 75) return "text-green-600 bg-green-50";
-    if (score >= 50) return "text-yellow-600 bg-yellow-50";
-    return "text-red-600 bg-red-50";
-  };
-
   if (isLoading) {
-    return <div className="max-w-3xl mx-auto text-gray-500">Loading...</div>;
+    return (
+      <div className="max-w-3xl mx-auto">
+        <SkeletonList count={2} height="h-40" />
+      </div>
+    );
   }
 
   if (isError || !match) {
     return (
-      <div className="max-w-3xl mx-auto text-red-600">
-        Match result not found.
+      <div className="max-w-3xl mx-auto bg-white rounded-2xl border border-rose-200 p-8 text-center">
+        <p className="text-rose-600 font-medium">Match result not found.</p>
+        <div className="mt-4">
+          <BackLink href="/match/history" label="Back to Match History" />
+        </div>
       </div>
     );
   }
 
   return (
     <div className="max-w-3xl mx-auto">
-      <Link
-        href="/match/history"
-        className="text-sm text-gray-500 hover:text-gray-700 mb-4 inline-block"
-      >
-        ← Back to Match History
-      </Link>
+      <BackLink href="/match/history" label="Back to Match History" />
 
-      <div className="bg-white rounded-xl border border-gray-200 p-8">
-        <div className="flex items-start justify-between mb-6">
-          <div>
-            <h1 className="text-xl font-semibold text-gray-900">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xs space-y-6"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+          <div className="min-w-0">
+            <div className="mb-2">
+              <ScoreBadge score={match.score} suffix="% Match" size="sm" />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
               {match.jobDescriptionTitle ?? "Job Description"}
             </h1>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-xs font-mono text-slate-500 mt-1">
               vs {match.resumeFilename ?? "Resume"}
             </p>
           </div>
-          <span
-            className={`text-2xl font-bold px-4 py-1.5 rounded-lg shrink-0 ${scoreColor(
-              match.score,
-            )}`}
-          >
-            {match.score}%
-          </span>
+          <ScoreRing score={match.score} size={96} strokeWidth={8} showLabel />
         </div>
 
-        <p className="text-sm text-gray-700 leading-relaxed mb-6 bg-gray-50 p-4 rounded-lg">
-          {match.summary}
-        </p>
+        <div className="bg-slate-50 border border-slate-200/70 rounded-xl p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+            AI Summary
+          </p>
+          <p className="text-sm text-slate-700 leading-relaxed">
+            {match.summary}
+          </p>
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <h3 className="text-sm font-medium text-green-700 mb-2">
-              Strengths
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-xl bg-emerald-50/60 border border-emerald-200/70 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-700 mb-3 flex items-center gap-1.5">
+              <CheckCircle2 size={14} /> Strengths
             </h3>
-            <ul className="space-y-2">
+            <ul className="space-y-2.5">
               {match.strengths.map((s, i) => (
                 <li
                   key={i}
-                  className="text-sm text-gray-600 flex gap-2 leading-relaxed"
+                  className="text-sm text-slate-700 flex items-start gap-2 leading-relaxed"
                 >
-                  <span className="text-green-500 shrink-0">✓</span>
-                  {s}
+                  <CheckCircle2
+                    size={15}
+                    className="text-emerald-600 shrink-0 mt-0.5"
+                  />
+                  <span>{s}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div>
-            <h3 className="text-sm font-medium text-red-700 mb-2">Gaps</h3>
-            <ul className="space-y-2">
+          <div className="rounded-xl bg-rose-50/60 border border-rose-200/70 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-rose-700 mb-3 flex items-center gap-1.5">
+              <XCircle size={14} /> Gaps
+            </h3>
+            <ul className="space-y-2.5">
               {match.gaps.map((g, i) => (
                 <li
                   key={i}
-                  className="text-sm text-gray-600 flex gap-2 leading-relaxed"
+                  className="text-sm text-slate-700 flex items-start gap-2 leading-relaxed"
                 >
-                  <span className="text-red-500 shrink-0">✕</span>
-                  {g}
+                  <XCircle
+                    size={15}
+                    className="text-rose-500 shrink-0 mt-0.5"
+                  />
+                  <span>{g}</span>
                 </li>
               ))}
             </ul>
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-gray-100">
+        <div className="pt-4 border-t border-slate-100 flex justify-end">
           <button
+            type="button"
             onClick={() => setShowConfirm(true)}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-red-600 border border-red-200 hover:bg-red-50 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-rose-600 border border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer"
           >
+            <Trash2 size={15} />
             Delete Match Result
           </button>
         </div>
-      </div>
+      </motion.div>
 
       <ConfirmDialog
         isOpen={showConfirm}

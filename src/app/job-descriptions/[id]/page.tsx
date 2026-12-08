@@ -4,7 +4,17 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import toast from "react-hot-toast";
+import {
+  Building2,
+  Calendar,
+  Sparkles,
+  Send,
+  Users,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import {
   getJobDescriptionById,
   deleteJobDescription,
@@ -12,6 +22,7 @@ import {
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useAuth } from "@/lib/auth-context";
 import { ApplyModal } from "@/components/ApplyModal";
+import { BackLink, SkeletonList } from "@/components/ui/MotionPrimitives";
 
 export default function JobDescriptionDetailPage() {
   const params = useParams<{ id: string }>();
@@ -53,62 +64,83 @@ export default function JobDescriptionDetailPage() {
   });
 
   if (isLoading) {
-    return <div className="max-w-3xl mx-auto text-gray-500">Loading...</div>;
+    return (
+      <div className="max-w-3xl mx-auto">
+        <SkeletonList count={2} height="h-36" />
+      </div>
+    );
   }
 
   if (isError || !jd) {
     return (
-      <div className="max-w-3xl mx-auto text-red-600">
-        Job description not found.
+      <div className="max-w-3xl mx-auto bg-white rounded-2xl border border-rose-200 p-8 text-center">
+        <p className="text-rose-600 font-medium">Job description not found.</p>
+        <div className="mt-4">
+          <BackLink href="/job-descriptions" label="Back to Jobs" />
+        </div>
       </div>
     );
   }
 
   return (
     <div className="max-w-3xl mx-auto">
-      <Link
-        href="/job-descriptions"
-        className="text-sm text-gray-500 hover:text-gray-700 mb-4 inline-block"
+      <BackLink href="/job-descriptions" label="Back to Jobs" />
+
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xs"
       >
-        ← Back
-      </Link>
+        <div className="pb-6 border-b border-slate-100">
+          <div className="flex flex-wrap items-center gap-2 mb-3">
+            {jd.companyName && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2.5 py-1 rounded-full">
+                <Building2 size={12} />
+                {jd.companyName}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-full">
+              <Calendar size={12} />
+              Posted{" "}
+              {new Date(jd.createdAt).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+            </span>
+          </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-8">
-        <h1 className="text-2xl font-semibold text-gray-900">{jd.title}</h1>
-        {jd.companyName && (
-          <p className="text-blue-600 font-medium mt-1">{jd.companyName}</p>
-        )}
-        <p className="text-sm text-gray-400 mt-2 mb-6">
-          Posted on{" "}
-          {new Date(jd.createdAt).toLocaleDateString("en-IN", {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          })}
-        </p>
-
-        <div className="border-t border-gray-100 pt-6">
-          <h2 className="text-sm font-medium text-gray-700 mb-2">
-            Full Description
-          </h2>
-          <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">
-            {jd.rawText}
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            {jd.title}
+          </h1>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-gray-100 flex gap-3">
+        <div className="py-6">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+            Role Description
+          </h2>
+          <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap bg-slate-50/70 border border-slate-200/60 rounded-xl p-5">
+            {jd.rawText}
+          </div>
+        </div>
+
+        <div className="pt-5 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
           {!isRecruiter && (
             <>
               <button
+                type="button"
                 onClick={() => setShowApplyModal(true)}
-                className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+                className="inline-flex items-center gap-2 bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-600/20 cursor-pointer"
               >
+                <Send size={15} />
                 Apply Now
               </button>
               <Link
                 href={`/match?jobDescriptionId=${jd.id}`}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 hover:bg-indigo-100/70 transition-colors"
               >
+                <Sparkles size={15} />
                 Check Match Score
               </Link>
             </>
@@ -117,32 +149,37 @@ export default function JobDescriptionDetailPage() {
             <>
               <Link
                 href={`/job-descriptions/${jd.id}/applicants`}
-                className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+                className="inline-flex items-center gap-2 bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-600/20"
               >
+                <Users size={15} />
                 View Applicants
               </Link>
               <Link
                 href={`/match?jobDescriptionId=${jd.id}`}
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+                className="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-600/20"
               >
+                <Sparkles size={15} />
                 Bulk Match Resumes
               </Link>
               <Link
                 href={`/job-descriptions/${jd.id}/edit`}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 transition-colors"
               >
+                <Pencil size={14} />
                 Edit
               </Link>
               <button
+                type="button"
                 onClick={() => setShowConfirm(true)}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-red-600 border border-red-200 hover:bg-red-50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-rose-600 border border-rose-200 hover:bg-rose-50 transition-colors ml-auto cursor-pointer"
               >
+                <Trash2 size={14} />
                 Delete
               </button>
             </>
           )}
         </div>
-      </div>
+      </motion.div>
 
       <ConfirmDialog
         isOpen={showConfirm}

@@ -1,99 +1,142 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { Sparkles, Zap, ShieldCheck, TrendingUp } from "lucide-react";
+import { Sparkles, CheckCircle2, Zap, ShieldCheck, TrendingUp } from "lucide-react";
 
-const features = [
-  { icon: Zap, text: "AI-powered resume matching in seconds" },
-  { icon: TrendingUp, text: "Ranked candidate scoring for recruiters" },
-  { icon: ShieldCheck, text: "Secure, role-based access control" },
+const highlights = [
+  { icon: Zap, text: "Instant AI resume-to-JD compatibility analysis" },
+  { icon: TrendingUp, text: "Automated bulk candidate ranking for recruiters" },
+  { icon: ShieldCheck, text: "Isolated workspaces for candidates & hiring teams" },
 ];
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex">
-      {/* Left: Branding panel */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gray-950">
-        {/* Animated gradient blobs */}
+    <div className="min-h-screen flex bg-slate-50">
+      {/* Left: Dark Slate Product Showcase */}
+      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden bg-slate-950 text-white p-12 flex-col justify-between">
+        {/* Ambient glows */}
         <motion.div
-          className="absolute w-96 h-96 rounded-full bg-blue-600/30 blur-3xl"
-          animate={{ x: [0, 60, 0], y: [0, 40, 0] }}
+          className="absolute w-96 h-96 rounded-full bg-indigo-600/25 blur-3xl pointer-events-none"
+          animate={{ x: [0, 40, 0], y: [0, 30, 0] }}
           transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-          style={{ top: "10%", left: "10%" }}
+          style={{ top: "-8%", left: "-5%" }}
         />
         <motion.div
-          className="absolute w-96 h-96 rounded-full bg-indigo-600/30 blur-3xl"
-          animate={{ x: [0, -50, 0], y: [0, 60, 0] }}
-          transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-          style={{ bottom: "10%", right: "10%" }}
+          className="absolute w-96 h-96 rounded-full bg-violet-600/20 blur-3xl pointer-events-none"
+          animate={{ x: [0, -35, 0], y: [0, -40, 0] }}
+          transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+          style={{ bottom: "-10%", right: "-5%" }}
         />
-        <motion.div
-          className="absolute w-72 h-72 rounded-full bg-purple-600/20 blur-3xl"
-          animate={{ x: [0, 30, 0], y: [0, -30, 0] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-          style={{ top: "45%", left: "40%" }}
-        />
-
-        {/* Grid pattern overlay */}
         <div
-          className="absolute inset-0 opacity-[0.07]"
+          className="absolute inset-0 opacity-[0.06] pointer-events-none"
           style={{
             backgroundImage:
               "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
-            backgroundSize: "40px 40px",
+            backgroundSize: "44px 44px",
           }}
         />
 
-        <div className="relative z-10 flex flex-col justify-center px-16 text-white">
+        {/* Brand */}
+        <div className="relative z-10">
+          <Link href="/" className="inline-flex items-center gap-2.5 group">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+              <Sparkles size={18} className="text-white" />
+            </div>
+            <span className="text-lg font-bold tracking-tight">
+              Resume Matcher
+            </span>
+          </Link>
+        </div>
+
+        {/* Center: Live Product Preview Card */}
+        <div className="relative z-10 my-auto py-8">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-8"
+          >
+            <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-tight mb-3">
+              Smarter hiring &amp;
+              <br />
+              <span className="text-indigo-400">clarity for every resume.</span>
+            </h1>
+            <p className="text-slate-400 text-sm max-w-md leading-relaxed">
+              Evaluate skills, uncover hidden gaps, and match top talent in
+              seconds with structured AI scoring.
+            </p>
+          </motion.div>
+
+          {/* Mini Mockup Card */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: 0.6, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-md p-5 max-w-md shadow-2xl"
           >
-            <div className="flex items-center gap-2 mb-8">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
-                <Sparkles size={20} className="text-white" />
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
+                  Live AI Evaluation
+                </span>
+                <p className="text-sm font-semibold text-white mt-0.5">
+                  Senior Backend Engineer
+                </p>
+                <p className="text-xs text-slate-400">candidate_resume.pdf</p>
               </div>
-              <span className="text-xl font-bold">Resume Matcher</span>
+              <div className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-sm font-bold tabular-nums">
+                91% Fit
+              </div>
             </div>
-
-            <h1 className="text-4xl font-bold leading-tight mb-4">
-              Find your perfect
-              <br />
-              match, powered by AI
-            </h1>
-            <p className="text-gray-400 text-lg mb-10 max-w-md">
-              Connecting recruiters and candidates through intelligent resume
-              analysis and instant compatibility scoring.
-            </p>
-
-            <div className="space-y-5">
-              {features.map((feature, i) => (
-                <motion.div
-                  key={feature.text}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.5, delay: 0.2 + i * 0.15 }}
-                  className="flex items-center gap-3"
-                >
-                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                    <feature.icon size={16} />
-                  </div>
-                  <span className="text-gray-300 text-sm">{feature.text}</span>
-                </motion.div>
-              ))}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-xs text-slate-300">
+                <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                <span>NestJS, TypeScript &amp; PostgreSQL production experience</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-300">
+                <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                <span>Strong REST API architecture &amp; system design</span>
+              </div>
             </div>
           </motion.div>
         </div>
+
+        {/* Bottom Highlights */}
+        <div className="relative z-10 space-y-3 border-t border-white/10 pt-6">
+          {highlights.map((item, i) => (
+            <motion.div
+              key={item.text}
+              initial={{ opacity: 0, x: -12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.4, delay: 0.25 + i * 0.1 }}
+              className="flex items-center gap-3 text-xs text-slate-300"
+            >
+              <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0 text-indigo-300">
+                <item.icon size={14} />
+              </div>
+              <span>{item.text}</span>
+            </motion.div>
+          ))}
+        </div>
       </div>
 
-      {/* Right: Form panel */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center bg-gray-50 px-4 py-12">
+      {/* Right: Clean Form Panel */}
+      <div className="w-full lg:w-[52%] flex flex-col justify-center items-center px-6 py-12 relative">
+        <div className="lg:hidden mb-8">
+          <Link href="/" className="inline-flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center">
+              <Sparkles size={16} className="text-white" />
+            </div>
+            <span className="font-bold text-slate-900">Resume Matcher</span>
+          </Link>
+        </div>
+
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
-          className="w-full max-w-sm"
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-[400px] bg-white rounded-2xl border border-slate-200/80 shadow-xl shadow-slate-900/[0.04] p-7 sm:p-8"
         >
           {children}
         </motion.div>
