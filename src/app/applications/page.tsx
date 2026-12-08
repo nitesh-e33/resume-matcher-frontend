@@ -1,10 +1,23 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, Building2, FileText, Calendar } from "lucide-react";
-import { getMyApplications } from "@/lib/api/applications";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import {
+  ClipboardList,
+  Building2,
+  FileText,
+  Calendar,
+  Undo2,
+} from "lucide-react";
+import {
+  getMyApplications,
+  withdrawApplication,
+} from "@/lib/api/applications";
 import type { ApplicationStatus } from "@/types";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ScoreBadge } from "@/components/ui/ScoreRing";
 import {
   EmptyState,
   SkeletonList,
@@ -58,9 +71,22 @@ function PipelineBar({ status }: { status: ApplicationStatus }) {
 }
 
 export default function MyApplicationsPage() {
+  const queryClient = useQueryClient();
+  const [withdrawId, setWithdrawId] = useState<string | null>(null);
+
   const { data: applications, isLoading } = useQuery({
     queryKey: ["applications"],
     queryFn: getMyApplications,
+  });
+
+  const withdrawMutation = useMutation({
+    mutationFn: withdrawApplication,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
+      toast.success("Application withdrawn");
+      setWithdrawId(null);
+    },
+    onError: () => toast.error("Failed to withdraw application"),
   });
 
   return (
@@ -98,7 +124,7 @@ export default function MyApplicationsPage() {
             variants={fadeUpItem}
             className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:border-indigo-200/80 transition-colors"
           >
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="min-w-0">
                 <h3 className="font-semibold text-slate-900 text-base">
                   {app.jobDescriptionTitle}
@@ -124,13 +150,39 @@ export default function MyApplicationsPage() {
                   </span>
                 </div>
               </div>
-              <StatusBadge status={app.status} />
+
+              <div className="flex items-center gap-2 shrink-0">
+                {app.matchScore !== undefined && (
+                  <ScoreBadge score={app.matchScore} suffix="% fit" size="sm" />
+                )}
+                <StatusBadge status={app.status} />
+                {app.status !== "hired" && (
+                  <button
+                    type="button"
+                    onClick={() => setWithdrawId(app.id)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-full border border-slate-200 hover:border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer"
+                    title="Withdraw application"
+                  >
+                    <Undo2 size={12} />
+                    Withdraw
+                  </button>
+                )}
+              </div>
             </div>
 
             <PipelineBar status={app.status} />
           </motion.div>
         ))}
       </motion.div>
+
+      <ConfirmDialog
+        isOpen={!!withdrawId}
+        title="Withdraw Application"
+        message="Are you sure you want to withdraw this application? You can re-apply later if the role is still open."
+        onConfirm={() => withdrawId && withdrawMutation.mutate(withdrawId)}
+        onCancel={() => setWithdrawId(null)}
+        isLoading={withdrawMutation.isPending}
+      />
     </div>
   );
 }

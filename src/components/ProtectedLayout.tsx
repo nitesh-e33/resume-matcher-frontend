@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { Sidebar } from "@/components/Sidebar";
 import { TopHeader } from "@/components/TopHeader";
 import { PageTransition } from "@/components/PageTransition";
+import { CommandPalette } from "@/components/CommandPalette";
 
 const PUBLIC_ROUTES = ["/", "/login", "/register"];
 
@@ -17,6 +18,7 @@ export function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const isPublicRoute = PUBLIC_ROUTES.includes(pathname);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   useEffect(() => {
     if (isLoading) return;
@@ -60,11 +62,19 @@ export function ProtectedLayout({ children }: { children: React.ReactNode }) {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
       <div className="flex-1 min-w-0 flex flex-col">
-        <TopHeader onOpenMenu={() => setMobileMenuOpen(true)} />
+        <TopHeader
+          onOpenMenu={() => setMobileMenuOpen(true)}
+          onOpenCommand={() => setCommandOpen(true)}
+        />
         <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8">
           <PageTransition>{children}</PageTransition>
         </main>
       </div>
+      <CommandPalette
+        isOpen={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        onToggle={() => setCommandOpen((prev) => !prev)}
+      />
     </div>
   );
 }

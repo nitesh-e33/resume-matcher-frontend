@@ -37,3 +37,18 @@ export async function updateApplicationStatus(
   );
   return res.data.data;
 }
+
+export async function updateApplicationNotes(
+  id: string,
+  notes: string,
+): Promise<Application> {
+  const res = await apiClient.patch<ApiResponse<Application>>(
+    `/applications/${id}/notes`,
+    { notes },
+  );
+  return res.data.data;
+}
+
+export async function withdrawApplication(id: string): Promise<void> {
+  await apiClient.delete(`/applications/${id}`);
+}

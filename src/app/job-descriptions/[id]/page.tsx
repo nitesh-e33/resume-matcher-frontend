@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,10 +14,17 @@ import {
   Users,
   Pencil,
   Trash2,
+  MapPin,
+  Clock,
+  Bookmark,
+  IndianRupee,
 } from "lucide-react";
 import {
   getJobDescriptionById,
   deleteJobDescription,
+  getSavedJobs,
+  toggleJobBookmark,
+  updateJobDescription,
 } from "@/lib/api/job-descriptions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useAuth } from "@/lib/auth-context";
@@ -63,6 +70,36 @@ export default function JobDescriptionDetailPage() {
     enabled: !!id && !deleteMutation.isPending && !deleteMutation.isSuccess,
   });
 
+  const { data: savedJobs } = useQuery({
+    queryKey: ["saved-jobs"],
+    queryFn: getSavedJobs,
+    enabled: !isRecruiter,
+  });
+
+  const isSaved = useMemo(
+    () => (savedJobs ?? []).some((j) => j.id === id),
+    [savedJobs, id],
+  );
+
+  const bookmarkMutation = useMutation({
+    mutationFn: () => toggleJobBookmark(id),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["saved-jobs"] });
+      toast.success(res.saved ? "Saved to bookmarks" : "Removed from bookmarks");
+    },
+    onError: () => toast.error("Failed to update bookmark"),
+  });
+
+  const toggleOpenMutation = useMutation({
+    mutationFn: (isOpen: boolean) => updateJobDescription(id, { isOpen }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["job-descriptions", id] });
+      queryClient.invalidateQueries({ queryKey: ["job-descriptions"] });
+      toast.success("Job status updated");
+    },
+    onError: () => toast.error("Failed to update status"),
+  });
+
   if (isLoading) {
     return (
       <div className="max-w-3xl mx-auto">
@@ -93,27 +130,105 @@ export default function JobDescriptionDetailPage() {
         className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xs"
       >
         <div className="pb-6 border-b border-slate-100">
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            {jd.companyName && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2.5 py-1 rounded-full">
-                <Building2 size={12} />
-                {jd.companyName}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {jd.companyName && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2.5 py-1 rounded-full">
+                  <Building2 size={12} />
+                  {jd.companyName}
+                </span>
+              )}
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
+                  jd.isOpen === false
+                    ? "bg-slate-100 text-slate-600 border border-slate-200"
+                    : "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    jd.isOpen === false ? "bg-slate-400" : "bg-emerald-500"
+                  }`}
+                />
+                {jd.isOpen === false ? "Closed" : "Open"}
               </span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-full">
+                <Calendar size={12} />
+                {new Date(jd.createdAt).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </span>
+            </div>
+
+            {!isRecruiter && (
+              <button
+                type="button"
+                onClick={() => bookmarkMutation.mutate()}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                  isSaved
+                    ? "bg-indigo-50 border-indigo-200 text-indigo-700"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <Bookmark size={13} fill={isSaved ? "currentColor" : "none"} />
+                {isSaved ? "Saved" : "Save Job"}
+              </button>
             )}
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-full">
-              <Calendar size={12} />
-              Posted{" "}
-              {new Date(jd.createdAt).toLocaleDateString("en-IN", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-            </span>
+
+            {isRecruiter && (
+              <button
+                type="button"
+                onClick={() => toggleOpenMutation.mutate(!(jd.isOpen ?? true))}
+                disabled={toggleOpenMutation.isPending}
+                className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                {jd.isOpen === false ? "Reopen Role" : "Mark as Closed"}
+              </button>
+            )}
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
             {jd.title}
           </h1>
+
+          {(jd.location ||
+            jd.workMode ||
+            jd.employmentType ||
+            jd.experienceLevel ||
+            jd.salaryRange) && (
+            <div className="flex flex-wrap items-center gap-2 mt-4">
+              {jd.location && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
+                  <MapPin size={12} className="text-slate-400" />
+                  {jd.location}
+                </span>
+              )}
+              {jd.workMode && (
+                <span className="text-xs font-semibold capitalize text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full">
+                  {jd.workMode}
+                </span>
+              )}
+              {jd.employmentType && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium capitalize text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
+                  <Clock size={12} className="text-slate-400" />
+                  {jd.employmentType}
+                </span>
+              )}
+              {jd.experienceLevel && (
+                <span className="text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
+                  {jd.experienceLevel}
+                </span>
+              )}
+              {jd.salaryRange && (
+                <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+                  <IndianRupee size={12} />
+                  {jd.salaryRange}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="py-6">
@@ -131,10 +246,11 @@ export default function JobDescriptionDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowApplyModal(true)}
-                className="inline-flex items-center gap-2 bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-600/20 cursor-pointer"
+                disabled={jd.isOpen === false}
+                className="inline-flex items-center gap-2 bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 transition-colors shadow-sm shadow-emerald-600/20 cursor-pointer"
               >
                 <Send size={15} />
-                Apply Now
+                {jd.isOpen === false ? "Role Closed" : "Apply Now"}
               </button>
               <Link
                 href={`/match?jobDescriptionId=${jd.id}`}

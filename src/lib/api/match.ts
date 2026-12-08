@@ -1,5 +1,13 @@
 import { apiClient } from "../api-client";
-import { ApiResponse, MatchResult, ResumeSuggestions } from "@/types";
+import {
+  ApiResponse,
+  MatchResult,
+  ResumeSuggestions,
+  CoverLetterResult,
+  BulletRewriteResult,
+  InterviewPrepResult,
+  InterviewEvaluationResult,
+} from "@/types";
 
 export async function getMatches(): Promise<MatchResult[]> {
   const res = await apiClient.get<ApiResponse<MatchResult[]>>("/match");
@@ -40,6 +48,52 @@ export async function getResumeSuggestions(payload: {
 }): Promise<ResumeSuggestions> {
   const res = await apiClient.post<ApiResponse<ResumeSuggestions>>(
     "/match/suggestions",
+    payload,
+  );
+  return res.data.data;
+}
+
+export async function generateCoverLetter(payload: {
+  resumeId: string;
+  jobDescriptionId: string;
+  tone?: string;
+}): Promise<CoverLetterResult> {
+  const res = await apiClient.post<ApiResponse<CoverLetterResult>>(
+    "/match/cover-letter",
+    payload,
+  );
+  return res.data.data;
+}
+
+export async function rewriteResumeBullets(payload: {
+  resumeId: string;
+  jobDescriptionId: string;
+}): Promise<BulletRewriteResult> {
+  const res = await apiClient.post<ApiResponse<BulletRewriteResult>>(
+    "/match/rewrite-bullets",
+    payload,
+  );
+  return res.data.data;
+}
+
+export async function generateInterviewPrep(payload: {
+  resumeId: string;
+  jobDescriptionId: string;
+}): Promise<InterviewPrepResult> {
+  const res = await apiClient.post<ApiResponse<InterviewPrepResult>>(
+    "/match/interview-prep",
+    payload,
+  );
+  return res.data.data;
+}
+
+export async function evaluateInterviewAnswer(payload: {
+  jobDescriptionId: string;
+  question: string;
+  answer: string;
+}): Promise<InterviewEvaluationResult> {
+  const res = await apiClient.post<ApiResponse<InterviewEvaluationResult>>(
+    "/match/interview-evaluate",
     payload,
   );
   return res.data.data;

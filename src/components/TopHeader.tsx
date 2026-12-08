@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Plus, Sparkles } from "lucide-react";
+import { Menu, Plus, Sparkles, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { NotificationBell } from "@/components/NotificationBell";
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -22,7 +23,13 @@ function getPageSection(pathname: string): string {
   return "Workspace";
 }
 
-export function TopHeader({ onOpenMenu }: { onOpenMenu?: () => void }) {
+export function TopHeader({
+  onOpenMenu,
+  onOpenCommand,
+}: {
+  onOpenMenu?: () => void;
+  onOpenCommand?: () => void;
+}) {
   const { user } = useAuth();
   const pathname = usePathname();
   const isRecruiter = user?.role === "recruiter";
@@ -60,6 +67,22 @@ export function TopHeader({ onOpenMenu }: { onOpenMenu?: () => void }) {
       </div>
 
       <div className="flex items-center gap-2.5 shrink-0">
+        {onOpenCommand && (
+          <button
+            type="button"
+            onClick={onOpenCommand}
+            className="hidden sm:inline-flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/80 text-xs text-slate-500 transition-colors cursor-pointer"
+          >
+            <Search size={13} className="text-slate-400" />
+            <span>Quick jump...</span>
+            <kbd className="text-[10px] font-mono font-semibold text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200">
+              Ctrl K
+            </kbd>
+          </button>
+        )}
+
+        <NotificationBell />
+
         <Link
           href={isRecruiter ? "/job-descriptions/new" : "/match"}
           className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition-colors shadow-xs shadow-indigo-600/20"

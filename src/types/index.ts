@@ -3,6 +3,12 @@ export interface JobDescription {
   title: string;
   rawText: string;
   companyName: string | null;
+  location?: string | null;
+  workMode?: string | null;
+  employmentType?: string | null;
+  experienceLevel?: string | null;
+  salaryRange?: string | null;
+  isOpen?: boolean;
   createdAt: string;
   updatedAt: string;
   recruiterId?: string;
@@ -94,6 +100,17 @@ export interface Application {
   resumeId?: string;
   resumeFilename?: string;
   matchScore?: number;
+  recruiterNotes?: string | null;
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  link: string | null;
+  isRead: boolean;
+  createdAt: string;
 }
 
 export interface ResumeSuggestions {
@@ -101,6 +118,38 @@ export interface ResumeSuggestions {
   improvementTips: string[];
   overallAdvice: string;
 }
+
+export interface CoverLetterResult {
+  subject: string;
+  coverLetter: string;
+  highlights: string[];
+}
+
+export interface BulletRewriteResult {
+  bullets: {
+    original: string;
+    improved: string;
+    reason: string;
+  }[];
+}
+
+export interface InterviewQuestion {
+  question: string;
+  focusArea: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  samplePoints: string[];
+}
+
+export interface InterviewPrepResult {
+  questions: InterviewQuestion[];
+}
+
+export interface InterviewEvaluationResult {
+  score: number;
+  feedback: string;
+  improvedAnswer: string;
+}
+
 export interface GeneratedJD {
   generatedText: string;
 }

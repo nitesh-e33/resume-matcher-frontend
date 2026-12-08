@@ -18,6 +18,13 @@ export default function EditJobDescriptionPage() {
   const queryClient = useQueryClient();
 
   const [title, setTitle] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [location, setLocation] = useState("");
+  const [workMode, setWorkMode] = useState("");
+  const [employmentType, setEmploymentType] = useState("");
+  const [experienceLevel, setExperienceLevel] = useState("");
+  const [salaryRange, setSalaryRange] = useState("");
+  const [isOpen, setIsOpen] = useState(true);
   const [rawText, setRawText] = useState("");
 
   const { data: jd, isLoading } = useQuery({
@@ -29,12 +36,30 @@ export default function EditJobDescriptionPage() {
   useEffect(() => {
     if (jd) {
       setTitle(jd.title);
+      setCompanyName(jd.companyName ?? "");
+      setLocation(jd.location ?? "");
+      setWorkMode(jd.workMode ?? "");
+      setEmploymentType(jd.employmentType ?? "");
+      setExperienceLevel(jd.experienceLevel ?? "");
+      setSalaryRange(jd.salaryRange ?? "");
+      setIsOpen(jd.isOpen ?? true);
       setRawText(jd.rawText);
     }
   }, [jd]);
 
   const mutation = useMutation({
-    mutationFn: () => updateJobDescription(id, { title, rawText }),
+    mutationFn: () =>
+      updateJobDescription(id, {
+        title,
+        rawText,
+        companyName: companyName || undefined,
+        location: location || undefined,
+        workMode: workMode || undefined,
+        employmentType: employmentType || undefined,
+        experienceLevel: experienceLevel || undefined,
+        salaryRange: salaryRange || undefined,
+        isOpen,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["job-descriptions"] });
       queryClient.invalidateQueries({ queryKey: ["job-descriptions", id] });
@@ -68,7 +93,7 @@ export default function EditJobDescriptionPage() {
           Edit Job Description
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Update the role title or full description
+          Update role details, metadata, or hiring status
         </p>
       </div>
 
@@ -76,23 +101,116 @@ export default function EditJobDescriptionPage() {
         onSubmit={handleSubmit}
         className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-5"
       >
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-            Role Title
-          </label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Role Title *
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Company Name
+            </label>
+            <input
+              type="text"
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Location
+            </label>
+            <input
+              type="text"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Work Mode
+            </label>
+            <select
+              value={workMode}
+              onChange={(e) => setWorkMode(e.target.value)}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            >
+              <option value="">Select mode</option>
+              <option value="remote">Remote</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="onsite">Onsite</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Employment Type
+            </label>
+            <select
+              value={employmentType}
+              onChange={(e) => setEmploymentType(e.target.value)}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            >
+              <option value="">Select type</option>
+              <option value="full-time">Full-time</option>
+              <option value="part-time">Part-time</option>
+              <option value="contract">Contract</option>
+              <option value="internship">Internship</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Experience Level
+            </label>
+            <input
+              type="text"
+              value={experienceLevel}
+              onChange={(e) => setExperienceLevel(e.target.value)}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Compensation / CTC
+            </label>
+            <input
+              type="text"
+              value={salaryRange}
+              onChange={(e) => setSalaryRange(e.target.value)}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            />
+          </div>
         </div>
+
+        <label className="flex items-center gap-2.5 text-sm font-medium text-slate-700 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={isOpen}
+            onChange={(e) => setIsOpen(e.target.checked)}
+            className="w-4 h-4 rounded accent-indigo-600"
+          />
+          Accepting applications (Role is Open)
+        </label>
 
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Job Description
+              Job Description *
             </label>
             <span className="text-xs text-slate-400 tabular-nums">
               {rawText.length} chars
@@ -103,7 +221,7 @@ export default function EditJobDescriptionPage() {
             onChange={(e) => setRawText(e.target.value)}
             required
             minLength={20}
-            rows={11}
+            rows={10}
             className="w-full border border-slate-200 rounded-xl px-3.5 py-3 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-y leading-relaxed"
           />
         </div>
