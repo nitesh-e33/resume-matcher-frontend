@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/auth-context";
 const recruiterNavItems = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, exact: true },
   { label: "My Job Descriptions", href: "/job-descriptions", icon: FileText },
+  { label: 'Candidate Resumes', href: '/resumes', icon: Users },
   { label: "Bulk Match", href: "/match", icon: Sparkles, exact: true },
   { label: "Match History", href: "/match/history", icon: History },
 ];

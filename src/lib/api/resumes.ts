@@ -1,8 +1,8 @@
-import { apiClient } from '../api-client';
-import { ApiResponse, Resume } from '@/types';
+import { apiClient } from "../api-client";
+import { ApiResponse, Resume } from "@/types";
 
 export async function getResumes(): Promise<Resume[]> {
-  const res = await apiClient.get<ApiResponse<Resume[]>>('/resumes');
+  const res = await apiClient.get<ApiResponse<Resume[]>>("/resumes");
   return res.data.data;
 }
 
@@ -13,16 +13,27 @@ export async function getResumeById(id: string): Promise<Resume> {
 
 export async function uploadResume(file: File): Promise<Resume> {
   const formData = new FormData();
-  formData.append('file', file);
+  formData.append("file", file);
 
   const res = await apiClient.post<ApiResponse<Resume>>(
-    '/resumes/upload',
+    "/resumes/upload",
     formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } },
+    { headers: { "Content-Type": "multipart/form-data" } },
   );
   return res.data.data;
 }
 
 export async function deleteResume(id: string): Promise<void> {
   await apiClient.delete(`/resumes/${id}`);
+}
+
+export async function askAboutResume(
+  id: string,
+  question: string,
+): Promise<string> {
+  const res = await apiClient.post<ApiResponse<{ answer: string }>>(
+    `/resumes/${id}/ask`,
+    { question },
+  );
+  return res.data.data.answer;
 }
