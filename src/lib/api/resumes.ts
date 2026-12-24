@@ -37,3 +37,10 @@ export async function askAboutResume(
   );
   return res.data.data.answer;
 }
+
+export async function getResumeFileBlob(id: string): Promise<Blob> {
+  const res = await apiClient.get<Blob>(`/resumes/${id}/file`, {
+    responseType: "blob",
+  });
+  return res.data;
+}

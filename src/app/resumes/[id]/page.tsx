@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { getResumeById, deleteResume, askAboutResume } from "@/lib/api/resumes";
+import {
+  getResumeById,
+  getResumeFileBlob,
+  deleteResume,
+  askAboutResume,
+} from "@/lib/api/resumes";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { BackLink, SkeletonList } from "@/components/ui/MotionPrimitives";
 import toast from "react-hot-toast";
@@ -27,6 +32,10 @@ export default function ResumeDetailPage() {
   const queryClient = useQueryClient();
   const [showConfirm, setShowConfirm] = useState(false);
   const [showPdf, setShowPdf] = useState(false);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
+  const [isPdfLoading, setIsPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const [question, setQuestion] = useState("");
   const [qaHistory, setQaHistory] = useState<
@@ -74,6 +83,60 @@ export default function ResumeDetailPage() {
     enabled: !!id && !deleteMutation.isPending && !deleteMutation.isSuccess,
   });
 
+  const handleTogglePdf = async () => {
+    if (showPdf) {
+      setShowPdf(false);
+      return;
+    }
+    setShowPdf(true);
+    if (pdfBlobUrl || isPdfLoading) return;
+    setIsPdfLoading(true);
+    setPdfError(false);
+    try {
+      const blob = await getResumeFileBlob(id);
+      setPdfBlobUrl(URL.createObjectURL(blob));
+    } catch {
+      setPdfError(true);
+    } finally {
+      setIsPdfLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (pdfBlobUrl) {
+        URL.revokeObjectURL(pdfBlobUrl);
+      }
+    };
+  }, [pdfBlobUrl]);
+
+  const handleDownload = async () => {
+    if (!resume) return;
+    setIsDownloading(true);
+    try {
+      let url = pdfBlobUrl;
+      let shouldRevoke = false;
+      if (!url) {
+        const blob = await getResumeFileBlob(id);
+        url = URL.createObjectURL(blob);
+        shouldRevoke = true;
+      }
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = resume.originalFilename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      if (shouldRevoke) {
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch {
+      toast.error("Failed to download resume PDF");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="max-w-3xl mx-auto">
@@ -92,8 +155,6 @@ export default function ResumeDetailPage() {
       </div>
     );
   }
-
-  const pdfUrl = `${process.env.NEXT_PUBLIC_API_URL}/resumes/${id}/file`;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -124,7 +185,7 @@ export default function ResumeDetailPage() {
 
             <button
               type="button"
-              onClick={() => setShowPdf((prev) => !prev)}
+              onClick={handleTogglePdf}
               className="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 hover:bg-indigo-100/70 transition-colors cursor-pointer"
             >
               {showPdf ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -143,11 +204,21 @@ export default function ResumeDetailPage() {
                 className="overflow-hidden"
               >
                 <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-100">
-                  <iframe
-                    src={pdfUrl}
-                    className="w-full h-[580px]"
-                    title={resume.originalFilename}
-                  />
+                  {isPdfLoading ? (
+                    <div className="w-full h-[580px] flex items-center justify-center text-sm text-slate-500">
+                      Loading PDF...
+                    </div>
+                  ) : pdfError || !pdfBlobUrl ? (
+                    <div className="w-full h-[200px] flex items-center justify-center text-sm text-rose-600">
+                      Failed to load PDF preview.
+                    </div>
+                  ) : (
+                    <iframe
+                      src={pdfBlobUrl}
+                      className="w-full h-[580px]"
+                      title={resume.originalFilename}
+                    />
+                  )}
                 </div>
               </motion.div>
             )}
@@ -224,14 +295,15 @@ export default function ResumeDetailPage() {
               <Sparkles size={15} />
               Match with a Job Description
             </Link>
-            <a
-              href={pdfUrl}
-              download={resume.originalFilename}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 transition-colors"
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={isDownloading}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 disabled:opacity-50 transition-colors cursor-pointer"
             >
               <Download size={14} />
-              Download
-            </a>
+              {isDownloading ? "Downloading..." : "Download"}
+            </button>
             <button
               type="button"
               onClick={() => setShowConfirm(true)}
