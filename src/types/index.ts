@@ -15,10 +15,22 @@ export interface JobDescription {
   recruiterName?: string;
 }
 
+export type ResumeSource = "candidate_self" | "recruiter_sourced";
+
 export interface Resume {
   id: string;
   originalFilename: string;
   textPreview: string;
+  createdAt?: string;
+  updatedAt?: string;
+  source?: ResumeSource;
+  uploadedById?: string;
+  uploadedByName?: string;
+}
+
+export interface BulkUploadResult {
+  uploaded: Resume[];
+  failed: { filename: string; reason: string }[];
 }
 
 export type AuthenticityRiskLevel = "Low" | "Medium" | "High";

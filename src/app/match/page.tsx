@@ -53,7 +53,15 @@ function MatchStudioContent() {
     searchParams.get("jobDescriptionId") ?? "",
   );
   const [resumeId, setResumeId] = useState(searchParams.get("resumeId") ?? "");
-  const [selectedResumeIds, setSelectedResumeIds] = useState<string[]>([]);
+  const [selectedResumeIds, setSelectedResumeIds] = useState<string[]>(() => {
+    const raw = searchParams.get("resumeIds");
+    return raw
+      ? raw
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+  });
 
   const { data: jobDescriptions, isLoading: loadingJDs } = useQuery({
     queryKey: ["job-descriptions"],
@@ -136,31 +144,39 @@ function MatchStudioContent() {
                 <FileText size={14} className="text-violet-500" />
                 2. Select Resumes{" "}
                 <span className="normal-case font-normal text-slate-400">
-                  (leave empty to match all)
+                  (leave empty to match all your uploaded &amp; applicant resumes)
                 </span>
               </label>
-              {resumes && resumes.length > 0 && (
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="font-medium text-slate-500 tabular-nums">
-                    {selectedResumeIds.length} selected
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedResumeIds(
-                        selectedResumeIds.length === resumes.length
-                          ? []
-                          : resumes.map((r) => r.id),
-                      )
-                    }
-                    className="font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
-                  >
-                    {selectedResumeIds.length === resumes.length
-                      ? "Clear"
-                      : "Select all"}
-                  </button>
-                </div>
-              )}
+              <div className="flex items-center gap-3 text-xs">
+                <Link
+                  href="/resumes/new"
+                  className="font-semibold text-indigo-600 hover:text-indigo-700"
+                >
+                  + Bulk Upload
+                </Link>
+                {resumes && resumes.length > 0 && (
+                  <>
+                    <span className="font-medium text-slate-500 tabular-nums">
+                      {selectedResumeIds.length} selected
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedResumeIds(
+                          selectedResumeIds.length === resumes.length
+                            ? []
+                            : resumes.map((r) => r.id),
+                        )
+                      }
+                      className="font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                    >
+                      {selectedResumeIds.length === resumes.length
+                        ? "Clear"
+                        : "Select all"}
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
             <div className="border border-slate-200 rounded-xl max-h-60 overflow-y-auto divide-y divide-slate-100 bg-slate-50/40">
               {loadingResumes && (

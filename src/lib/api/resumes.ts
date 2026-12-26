@@ -1,5 +1,5 @@
 import { apiClient } from "../api-client";
-import { ApiResponse, Resume } from "@/types";
+import { ApiResponse, BulkUploadResult, Resume } from "@/types";
 
 export async function getResumes(): Promise<Resume[]> {
   const res = await apiClient.get<ApiResponse<Resume[]>>("/resumes");
@@ -17,6 +17,22 @@ export async function uploadResume(file: File): Promise<Resume> {
 
   const res = await apiClient.post<ApiResponse<Resume>>(
     "/resumes/upload",
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } },
+  );
+  return res.data.data;
+}
+
+export async function uploadResumesBulk(
+  files: File[],
+): Promise<BulkUploadResult> {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append("files", file);
+  }
+
+  const res = await apiClient.post<ApiResponse<BulkUploadResult>>(
+    "/resumes/upload-bulk",
     formData,
     { headers: { "Content-Type": "multipart/form-data" } },
   );

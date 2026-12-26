@@ -5,12 +5,8 @@ import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  getResumeById,
-  getResumeFileBlob,
-  deleteResume,
-  askAboutResume,
-} from "@/lib/api/resumes";
+import { getResumeById, getResumeFileBlob, deleteResume, askAboutResume } from "@/lib/api/resumes";
+import { useAuth } from "@/lib/auth-context";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { BackLink, SkeletonList } from "@/components/ui/MotionPrimitives";
 import toast from "react-hot-toast";
@@ -30,6 +26,7 @@ export default function ResumeDetailPage() {
   const id = params.id;
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [showConfirm, setShowConfirm] = useState(false);
   const [showPdf, setShowPdf] = useState(false);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
@@ -155,6 +152,9 @@ export default function ResumeDetailPage() {
       </div>
     );
   }
+
+  const canDelete =
+    user?.role === "candidate" || resume.uploadedById === user?.id;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -304,14 +304,16 @@ export default function ResumeDetailPage() {
               <Download size={14} />
               {isDownloading ? "Downloading..." : "Download"}
             </button>
-            <button
-              type="button"
-              onClick={() => setShowConfirm(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-rose-600 border border-rose-200 hover:bg-rose-50 transition-colors ml-auto cursor-pointer"
-            >
-              <Trash2 size={14} />
-              Delete
-            </button>
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => setShowConfirm(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-rose-600 border border-rose-200 hover:bg-rose-50 transition-colors ml-auto cursor-pointer"
+              >
+                <Trash2 size={14} />
+                Delete
+              </button>
+            )}
           </div>
         </motion.div>
       </div>
