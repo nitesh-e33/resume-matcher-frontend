@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Sparkles, ArrowRight, Search, Plus } from "lucide-react";
 import { getMatches } from "@/lib/api/match";
 import { ScoreBadge } from "@/components/ui/ScoreRing";
+import { AuthenticityRiskBadge } from "@/components/AuthenticityCard";
 import {
   EmptyState,
   SkeletonList,
@@ -150,7 +151,12 @@ export default function MatchHistoryPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                {match.authenticity && (
+                  <AuthenticityRiskBadge
+                    riskLevel={match.authenticity.riskLevel}
+                  />
+                )}
                 <ScoreBadge score={match.score} />
                 <ArrowRight
                   size={16}

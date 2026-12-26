@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -20,6 +21,8 @@ import {
   Copy,
   Send,
   ChevronDown,
+  ShieldCheck,
+  ArrowRight,
 } from "lucide-react";
 import { getJobDescriptions } from "@/lib/api/job-descriptions";
 import { getResumes } from "@/lib/api/resumes";
@@ -36,6 +39,10 @@ import { useAuth } from "@/lib/auth-context";
 import type { MatchResult, InterviewEvaluationResult } from "@/types";
 import { ScoreBadge, ScoreRing } from "@/components/ui/ScoreRing";
 import { SkeletonList } from "@/components/ui/MotionPrimitives";
+import {
+  AuthenticityCard,
+  AuthenticityRiskBadge,
+} from "@/components/AuthenticityCard";
 
 function MatchStudioContent() {
   const { user } = useAuth();
@@ -316,6 +323,22 @@ function MatchStudioContent() {
                       <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                         {result.summary}
                       </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {result.authenticity && (
+                          <AuthenticityRiskBadge
+                            riskLevel={result.authenticity.riskLevel}
+                            score={result.authenticity.authenticityScore}
+                          />
+                        )}
+                        <Link
+                          href={`/match/history/${result.id}`}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100/80 border border-indigo-200/80 px-3 py-1.5 rounded-lg transition-colors"
+                        >
+                          <ShieldCheck size={13} />
+                          Check Authenticity &amp; Full Report
+                          <ArrowRight size={12} />
+                        </Link>
+                      </div>
                     </div>
                   </div>
                   <ScoreRing score={result.score} size={64} strokeWidth={6} />
@@ -337,7 +360,12 @@ export default function MatchPage() {
   );
 }
 
-type StudioTab = "overview" | "polish" | "cover-letter" | "interview";
+type StudioTab =
+  | "overview"
+  | "authenticity"
+  | "polish"
+  | "cover-letter"
+  | "interview";
 
 function MatchResultCard({
   result,
@@ -412,6 +440,7 @@ function MatchResultCard({
     icon: React.ComponentType<{ size?: number }>;
   }[] = [
     { id: "overview", label: "Match & Gaps", icon: Sparkles },
+    { id: "authenticity", label: "Authenticity", icon: ShieldCheck },
     { id: "polish", label: "Resume Polish", icon: PenLine },
     { id: "cover-letter", label: "Cover Letter", icon: MailCheck },
     { id: "interview", label: "Mock Interview", icon: MessageSquareCode },
@@ -534,6 +563,17 @@ function MatchResultCard({
                   </ul>
                 </div>
               </div>
+            </motion.div>
+          )}
+
+          {activeTab === "authenticity" && (
+            <motion.div
+              key="authenticity"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+            >
+              <AuthenticityCard match={result} />
             </motion.div>
           )}
 

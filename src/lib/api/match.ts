@@ -54,6 +54,16 @@ export async function deleteMatch(id: string): Promise<void> {
   await apiClient.delete(`/match/${id}`);
 }
 
+export async function analyzeMatchAuthenticity(
+  id: string,
+  refresh = false,
+): Promise<MatchResult> {
+  const res = await apiClient.post<ApiResponse<MatchResult>>(
+    `/match/${id}/authenticity${refresh ? "?refresh=true" : ""}`,
+  );
+  return res.data.data;
+}
+
 export async function getResumeSuggestions(payload: {
   resumeId: string;
   jobDescriptionId?: string;

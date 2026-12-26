@@ -9,6 +9,7 @@ import { getMatchById, deleteMatch } from "@/lib/api/match";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ScoreBadge, ScoreRing } from "@/components/ui/ScoreRing";
 import { BackLink, SkeletonList } from "@/components/ui/MotionPrimitives";
+import { AuthenticityCard } from "@/components/AuthenticityCard";
 import toast from "react-hot-toast";
 
 export default function MatchDetailPage() {
@@ -137,6 +138,10 @@ export default function MatchDetailPage() {
               ))}
             </ul>
           </div>
+        </div>
+
+        <div className="pt-2">
+          <AuthenticityCard match={match} />
         </div>
 
         <div className="pt-4 border-t border-slate-100 flex justify-end">

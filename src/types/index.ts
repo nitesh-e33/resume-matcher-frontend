@@ -21,12 +21,38 @@ export interface Resume {
   textPreview: string;
 }
 
+export type AuthenticityRiskLevel = "Low" | "Medium" | "High";
+
+export interface AuthenticitySignalBreakdown {
+  jdCopyScore: number;
+  evidenceDepthScore: number;
+  humanVoiceScore: number;
+  consistencyScore: number;
+}
+
+export interface AuthenticityAnalysis {
+  authenticityScore: number;
+  riskLevel: AuthenticityRiskLevel;
+  verdict: string;
+  jdOverlapPercent: number;
+  copiedPhrases: string[];
+  aiBuzzwordsFound: string[];
+  breakdown: AuthenticitySignalBreakdown;
+  redFlags: string[];
+  greenFlags: string[];
+  unsupportedSkills: string[];
+  verificationQuestions: string[];
+  analyzedAt: string;
+  disclaimer: string;
+}
+
 export interface MatchResult {
   id: string;
   score: number;
   strengths: string[];
   gaps: string[];
   summary: string;
+  authenticity?: AuthenticityAnalysis;
   resumeId?: string;
   resumeFilename?: string;
   jobDescriptionId?: string;
