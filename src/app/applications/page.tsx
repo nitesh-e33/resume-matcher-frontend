@@ -25,6 +25,9 @@ import {
   fadeUpItem,
   staggerContainer,
 } from "@/components/ui/MotionPrimitives";
+import { Pagination } from "@/components/ui/Pagination";
+
+const PAGE_SIZE = 10;
 
 const pipelineStages: ApplicationStatus[] = [
   "applied",
@@ -73,11 +76,20 @@ function PipelineBar({ status }: { status: ApplicationStatus }) {
 export default function MyApplicationsPage() {
   const queryClient = useQueryClient();
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   const { data: applications, isLoading } = useQuery({
     queryKey: ["applications"],
     queryFn: getMyApplications,
   });
+
+  const allApplications = applications ?? [];
+  const totalPages = Math.max(1, Math.ceil(allApplications.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedApplications = allApplications.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
 
   const withdrawMutation = useMutation({
     mutationFn: withdrawApplication,
@@ -118,7 +130,7 @@ export default function MyApplicationsPage() {
         animate="show"
         className="grid gap-3.5"
       >
-        {applications?.map((app) => (
+        {paginatedApplications.map((app) => (
           <motion.div
             key={app.id}
             variants={fadeUpItem}
@@ -174,6 +186,14 @@ export default function MyApplicationsPage() {
           </motion.div>
         ))}
       </motion.div>
+
+      <Pagination
+        page={safePage}
+        totalPages={totalPages}
+        totalItems={allApplications.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
 
       <ConfirmDialog
         isOpen={!!withdrawId}

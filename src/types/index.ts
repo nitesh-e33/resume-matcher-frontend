@@ -213,3 +213,21 @@ export interface ExternalJobsSearchResponse {
   notice?: string;
   jobs: ExternalJob[];
 }
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface PublicMatchPreview {
+  jobDescriptionId: string;
+  jobDescriptionTitle: string;
+  companyName: string | null;
+  score: number;
+  strengths: string[];
+  gaps: string[];
+  summary: string;
+}

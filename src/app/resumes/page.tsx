@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
@@ -12,15 +13,27 @@ import {
   fadeUpItem,
   staggerContainer,
 } from "@/components/ui/MotionPrimitives";
+import { Pagination } from "@/components/ui/Pagination";
+
+const PAGE_SIZE = 10;
 
 export default function ResumesPage() {
   const { user } = useAuth();
   const isRecruiter = user?.role === "recruiter";
+  const [page, setPage] = useState(1);
 
   const { data: resumes, isLoading } = useQuery({
     queryKey: ["resumes"],
     queryFn: getResumes,
   });
+
+  const allResumes = resumes ?? [];
+  const totalPages = Math.max(1, Math.ceil(allResumes.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedResumes = allResumes.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -68,7 +81,7 @@ export default function ResumesPage() {
         animate="show"
         className="grid gap-3.5"
       >
-        {resumes?.map((resume) => {
+        {paginatedResumes.map((resume) => {
           const isOwnUpload = resume.uploadedById === user?.id;
           return (
             <motion.div key={resume.id} variants={fadeUpItem}>
@@ -115,6 +128,14 @@ export default function ResumesPage() {
           );
         })}
       </motion.div>
+
+      <Pagination
+        page={safePage}
+        totalPages={totalPages}
+        totalItems={allResumes.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

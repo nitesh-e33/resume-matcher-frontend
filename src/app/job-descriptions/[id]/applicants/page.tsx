@@ -33,6 +33,9 @@ import {
   fadeUpItem,
   staggerContainer,
 } from "@/components/ui/MotionPrimitives";
+import { Pagination } from "@/components/ui/Pagination";
+
+const LIST_PAGE_SIZE = 10;
 
 const statusOptions: { value: ApplicationStatus; label: string; dot: string }[] = [
   { value: "applied", label: "Applied", dot: "bg-indigo-500" },
@@ -56,6 +59,7 @@ export default function ApplicantsPage() {
   const queryClient = useQueryClient();
 
   const [viewMode, setViewMode] = useState<"board" | "list">("board");
+  const [listPage, setListPage] = useState(1);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<ApplicationStatus | null>(null);
 
@@ -123,6 +127,16 @@ export default function ApplicantsPage() {
     if (!current || current.status === targetStatus) return;
     statusMutation.mutate({ id: current.id, status: targetStatus });
   };
+
+  const listTotalPages = Math.max(
+    1,
+    Math.ceil((applications?.length ?? 0) / LIST_PAGE_SIZE),
+  );
+  const safeListPage = Math.min(listPage, listTotalPages);
+  const paginatedListApps = (applications ?? []).slice(
+    (safeListPage - 1) * LIST_PAGE_SIZE,
+    safeListPage * LIST_PAGE_SIZE,
+  );
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -305,13 +319,14 @@ export default function ApplicantsPage() {
 
       {/* List View */}
       {!isLoading && applications && applications.length > 0 && viewMode === "list" && (
+        <div className="space-y-4">
         <motion.div
           variants={staggerContainer}
           initial="hidden"
           animate="show"
           className="grid gap-3.5"
         >
-          {applications.map((app) => (
+          {paginatedListApps.map((app) => (
             <motion.div
               key={app.id}
               variants={fadeUpItem}
@@ -399,6 +414,14 @@ export default function ApplicantsPage() {
             </motion.div>
           ))}
         </motion.div>
+        <Pagination
+          page={safeListPage}
+          totalPages={listTotalPages}
+          totalItems={applications.length}
+          pageSize={LIST_PAGE_SIZE}
+          onPageChange={setListPage}
+        />
+        </div>
       )}
 
       {/* Recruiter Notes Modal */}

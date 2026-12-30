@@ -14,7 +14,6 @@ import {
   ClipboardList,
   Plus,
   Upload,
-  Globe,
   CornerDownLeft,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
@@ -127,14 +126,6 @@ export function CommandPalette({
       });
     } else {
       nav.push(
-        {
-          id: "nav-live-jobs",
-          label: "Live External Jobs",
-          subtitle: "LinkedIn, Indeed & live public postings",
-          category: "Navigation",
-          href: "/live-jobs",
-          icon: Globe,
-        },
         {
           id: "nav-apps",
           label: "My Applications",

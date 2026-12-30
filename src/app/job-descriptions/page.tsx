@@ -30,6 +30,9 @@ import {
   fadeUpItem,
   staggerContainer,
 } from "@/components/ui/MotionPrimitives";
+import { Pagination } from "@/components/ui/Pagination";
+
+const PAGE_SIZE = 9;
 
 export default function JobDescriptionsPage() {
   const { user } = useAuth();
@@ -39,6 +42,7 @@ export default function JobDescriptionsPage() {
   const [search, setSearch] = useState("");
   const [workModeFilter, setWorkModeFilter] = useState("all");
   const [tab, setTab] = useState<"all" | "saved">("all");
+  const [page, setPage] = useState(1);
 
   const { data: jobDescriptions, isLoading } = useQuery({
     queryKey: ["job-descriptions"],
@@ -87,6 +91,13 @@ export default function JobDescriptionsPage() {
     });
   }, [jobDescriptions, savedJobs, isRecruiter, tab, workModeFilter, search]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
+
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -121,7 +132,10 @@ export default function JobDescriptionsPage() {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search by title, company, or location..."
             className="w-full border border-slate-200 rounded-xl pl-10 pr-9 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
           />
@@ -141,7 +155,10 @@ export default function JobDescriptionsPage() {
             <div className="flex items-center bg-white border border-slate-200/80 p-1 rounded-xl">
               <button
                 type="button"
-                onClick={() => setTab("all")}
+                onClick={() => {
+                  setTab("all");
+                  setPage(1);
+                }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   tab === "all"
                     ? "bg-indigo-50 text-indigo-700 border border-indigo-200/70"
@@ -152,7 +169,10 @@ export default function JobDescriptionsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setTab("saved")}
+                onClick={() => {
+                  setTab("saved");
+                  setPage(1);
+                }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   tab === "saved"
                     ? "bg-indigo-50 text-indigo-700 border border-indigo-200/70"
@@ -175,7 +195,10 @@ export default function JobDescriptionsPage() {
               <button
                 key={mode}
                 type="button"
-                onClick={() => setWorkModeFilter(mode)}
+                onClick={() => {
+                  setWorkModeFilter(mode);
+                  setPage(1);
+                }}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer ${
                   workModeFilter === mode
                     ? "bg-slate-900 text-white"
@@ -227,7 +250,7 @@ export default function JobDescriptionsPage() {
         animate="show"
         className="grid gap-3.5"
       >
-        {filtered.map((jd) => {
+        {paginated.map((jd) => {
           const isSaved = savedIds.has(jd.id);
           return (
             <motion.div key={jd.id} variants={fadeUpItem}>
@@ -350,6 +373,14 @@ export default function JobDescriptionsPage() {
           );
         })}
       </motion.div>
+
+      <Pagination
+        page={safePage}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

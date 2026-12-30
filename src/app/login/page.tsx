@@ -1,21 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { AuthLayout } from "@/components/AuthLayout";
 
-export default function LoginPage() {
+function getSafeRedirect(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+    return "/dashboard";
+  }
+  return raw;
+}
+
+function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectParam = searchParams.get("redirect");
+  const target = getSafeRedirect(redirectParam);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,7 +33,7 @@ export default function LoginPage() {
     try {
       await login({ email, password });
       toast.success("Logged in successfully");
-      router.push("/");
+      router.push(target);
     } catch {
       toast.error("Invalid email or password");
     } finally {
@@ -38,7 +48,9 @@ export default function LoginPage() {
           Welcome back
         </h2>
         <p className="text-sm text-slate-500 mt-1">
-          Sign in to access your AI workspace
+          {redirectParam
+            ? "Sign in to view the role and apply at Khelo Tech"
+            : "Sign in to your Khelo Tech Careers account"}
         </p>
       </div>
 
@@ -95,7 +107,7 @@ export default function LoginPage() {
           type="submit"
           disabled={isSubmitting}
           whileTap={{ scale: 0.99 }}
-          className="w-full mt-2 inline-flex items-center justify-center gap-2 bg-indigo-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-sm shadow-indigo-600/20 cursor-pointer"
+          className="w-full mt-2 inline-flex items-center justify-center gap-2 bg-slate-900 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-800 disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
         >
           {isSubmitting ? "Signing in..." : "Sign In"}
           {!isSubmitting && <ArrowRight size={15} />}
@@ -103,14 +115,26 @@ export default function LoginPage() {
       </form>
 
       <p className="text-center text-sm text-slate-500 mt-6">
-        Don&apos;t have an account?{" "}
+        New candidate?{" "}
         <Link
-          href="/register"
+          href={
+            redirectParam
+              ? `/register?redirect=${encodeURIComponent(target)}`
+              : "/register"
+          }
           className="text-indigo-600 hover:text-indigo-700 font-semibold"
         >
-          Create account
+          Create candidate account
         </Link>
       </p>
     </AuthLayout>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+      <LoginForm />
+    </Suspense>
   );
 }

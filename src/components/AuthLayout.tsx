@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Sparkles, CheckCircle2, Zap, ShieldCheck, TrendingUp } from "lucide-react";
+import { Trophy, CheckCircle2, Zap, ShieldCheck, TrendingUp } from "lucide-react";
 
 const highlights = [
-  { icon: Zap, text: "Instant AI resume-to-JD compatibility analysis" },
-  { icon: TrendingUp, text: "Automated bulk candidate ranking for recruiters" },
-  { icon: ShieldCheck, text: "Isolated workspaces for candidates & hiring teams" },
+  { icon: Zap, text: "Instant AI resume-to-role compatibility check" },
+  { icon: TrendingUp, text: "Track your application stage in real time" },
+  { icon: ShieldCheck, text: "Private & secure Khelo Tech hiring portal" },
 ];
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -40,12 +40,17 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         {/* Brand */}
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-              <Sparkles size={18} className="text-white" />
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-blue-500/25">
+              <Trophy size={18} className="text-emerald-300" />
             </div>
-            <span className="text-lg font-bold tracking-tight">
-              Resume Matcher
-            </span>
+            <div className="leading-tight">
+              <span className="text-lg font-bold tracking-tight block">
+                Khelo Tech
+              </span>
+              <span className="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">
+                Careers Portal
+              </span>
+            </div>
           </Link>
         </div>
 
@@ -58,13 +63,13 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
             className="mb-8"
           >
             <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-tight mb-3">
-              Smarter hiring &amp;
+              Shape the future of
               <br />
-              <span className="text-indigo-400">clarity for every resume.</span>
+              <span className="text-emerald-400">Indian sports tech.</span>
             </h1>
             <p className="text-slate-400 text-sm max-w-md leading-relaxed">
-              Evaluate skills, uncover hidden gaps, and match top talent in
-              seconds with structured AI scoring.
+              Apply to open roles at Khelo Tech &amp; Strategy, match your PDF
+              resume instantly, and track every stage of your hiring journey.
             </p>
           </motion.div>
 
@@ -125,10 +130,10 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
       <div className="w-full lg:w-[52%] flex flex-col justify-center items-center px-6 py-12 relative">
         <div className="lg:hidden mb-8">
           <Link href="/" className="inline-flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center">
-              <Sparkles size={16} className="text-white" />
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-slate-950 to-indigo-700 flex items-center justify-center">
+              <Trophy size={15} className="text-emerald-400" />
             </div>
-            <span className="font-bold text-slate-900">Resume Matcher</span>
+            <span className="font-bold text-slate-900">Khelo Tech Careers</span>
           </Link>
         </div>
 

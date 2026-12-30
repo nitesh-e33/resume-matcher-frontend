@@ -12,7 +12,7 @@ import {
   LogOut,
   ClipboardList,
   Briefcase,
-  Globe,
+  Trophy,
   X,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
@@ -41,8 +41,7 @@ const candidateNavItems = [
     icon: LayoutDashboard,
     exact: true,
   },
-  { label: "Browse Jobs", href: "/job-descriptions", icon: Briefcase },
-  { label: "Live Jobs", href: "/live-jobs", icon: Globe },
+  { label: "Open Roles", href: "/job-descriptions", icon: Briefcase },
   { label: "My Resumes", href: "/resumes", icon: FileText },
   { label: "Applications", href: "/applications", icon: ClipboardList },
   { label: "AI Match", href: "/match", icon: Sparkles, exact: true },
@@ -68,15 +67,15 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
       {/* Brand */}
       <div className="flex items-center justify-between px-2 mb-6">
         <Link href="/dashboard" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-sm shadow-indigo-600/25 group-hover:scale-105 transition-transform">
-            <Sparkles size={17} className="text-white" />
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-950 via-blue-900 to-indigo-700 flex items-center justify-center shadow-sm shadow-indigo-900/20 group-hover:scale-105 transition-transform">
+            <Trophy size={16} className="text-emerald-400" />
           </div>
           <div className="leading-tight">
             <span className="font-bold text-slate-900 tracking-tight block text-[15px]">
-              Resume Matcher
+              Khelo Tech
             </span>
             <span className="text-[11px] font-medium text-slate-400">
-              AI Workspace
+              Careers Portal
             </span>
           </div>
         </Link>
