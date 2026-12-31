@@ -23,6 +23,13 @@ import {
   Trophy,
   ShieldCheck,
   Zap,
+  Rocket,
+  Cpu,
+  Users,
+  Target,
+  Activity,
+  Award,
+  Layers,
 } from "lucide-react";
 import { getPublicJobs, previewPublicMatch } from "@/lib/api/public";
 import type { JobDescription, PublicMatchPreview } from "@/types";
@@ -174,6 +181,18 @@ export default function KheloTechCareersPage() {
               Open Roles
             </a>
             <a
+              href="#how-it-works"
+              className="hover:text-slate-900 transition-colors"
+            >
+              How It Works
+            </a>
+            <a
+              href="#why-khelo-tech"
+              className="hover:text-slate-900 transition-colors"
+            >
+              Why Khelo Tech
+            </a>
+            <a
               href="https://khelo.tech/"
               target="_blank"
               rel="noopener noreferrer"
@@ -278,6 +297,57 @@ export default function KheloTechCareersPage() {
               </span>
             </div>
           </motion.div>
+        </div>
+      </section>
+
+      {/* Platform Highlights Strip */}
+      <section className="bg-white border-b border-slate-200/80">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-7 grid grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            {
+              icon: Activity,
+              title: "National-Scale Ops",
+              desc: "Platforms running real-time multi-sport events across India",
+              color: "bg-indigo-50 text-indigo-600",
+            },
+            {
+              icon: Sparkles,
+              title: "Instant AI Match",
+              desc: "Check your % role fit, strengths, and gaps in seconds",
+              color: "bg-emerald-50 text-emerald-600",
+            },
+            {
+              icon: ShieldCheck,
+              title: "Privacy First",
+              desc: "Guest PDF previews stay in memory and are never saved",
+              color: "bg-sky-50 text-sky-600",
+            },
+            {
+              icon: Target,
+              title: "Clear Pipeline",
+              desc: "Track every stage from Applied to Interview and Offer",
+              color: "bg-violet-50 text-violet-600",
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.title} className="flex items-start gap-3">
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}
+                >
+                  <Icon size={17} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 leading-tight">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -610,28 +680,251 @@ export default function KheloTechCareersPage() {
         )}
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200/80 bg-white py-8 mt-10">
-        <div className="max-w-6xl mx-auto px-5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-slate-950 to-indigo-700 flex items-center justify-center">
-              <Trophy size={13} className="text-emerald-400" />
-            </div>
-            <span className="font-semibold text-slate-900 text-sm">
-              Khelo Tech Careers
+      {/* How It Works Section */}
+      <section
+        id="how-it-works"
+        className="bg-white border-t border-b border-slate-200/80 py-14 sm:py-16"
+      >
+        <div className="max-w-6xl mx-auto px-5 sm:px-6">
+          <div className="max-w-2xl mb-10">
+            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+              Simple Process
             </span>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-1">
+              From resume preview to offer in three clear steps
+            </h2>
+            <p className="text-sm sm:text-base text-slate-500 mt-2">
+              Skip the guesswork. Test your fit before creating an account, then
+              apply directly to the Khelo Tech hiring team.
+            </p>
           </div>
-          <p className="text-xs text-slate-500">
-            © {new Date().getFullYear()} Khelo Tech &amp; Strategy Pvt. Ltd. ·{" "}
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {
+                step: "01",
+                icon: Search,
+                title: "Explore Open Roles",
+                desc: "Filter live openings across engineering, operations, product, and event tech by keyword or work mode.",
+                accent: "from-sky-500 to-indigo-600",
+              },
+              {
+                step: "02",
+                icon: Sparkles,
+                title: "Instant AI Fit Check",
+                desc: "Upload your PDF resume once (in memory only) and see your match score, key strengths, and missing skills on any role.",
+                accent: "from-indigo-600 to-violet-600",
+              },
+              {
+                step: "03",
+                icon: Award,
+                title: "Apply & Track Progress",
+                desc: "Create a free candidate account, submit your application in one click, and track updates as recruiters review your profile.",
+                accent: "from-emerald-500 to-teal-600",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.step}
+                  className="relative rounded-2xl bg-slate-50/80 border border-slate-200/80 p-6 hover:border-indigo-200 hover:bg-white transition-all duration-200"
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <div
+                      className={`w-10 h-10 rounded-xl bg-gradient-to-br ${item.accent} text-white flex items-center justify-center shadow-sm`}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <span className="text-xs font-extrabold tracking-widest text-slate-300 tabular-nums">
+                      STEP {item.step}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Why Khelo Tech Section */}
+      <section
+        id="why-khelo-tech"
+        className="max-w-6xl mx-auto px-5 sm:px-6 py-14 sm:py-16"
+      >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div className="max-w-2xl">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
+              Life at Khelo Tech
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-1">
+              Why build your career with us
+            </h2>
+            <p className="text-sm sm:text-base text-slate-500 mt-2">
+              We combine engineering precision with on-ground sports execution
+              to deliver software that thousands of athletes, officials, and
+              fans rely on every day.
+            </p>
+          </div>
+          <a
+            href="https://khelo.tech/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 shrink-0"
+          >
+            Learn more about Khelo Tech
+            <ExternalLink size={14} />
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            {
+              icon: Trophy,
+              title: "High-Visibility Impact",
+              desc: "Ship systems that power marquee multi-sport events, live scoring, athlete workflows, and tournament logistics.",
+              badge: "bg-amber-50 text-amber-600 border-amber-200/70",
+            },
+            {
+              icon: Rocket,
+              title: "Real Ownership",
+              desc: "Work directly with product and ops teams in a fast-moving environment where great ideas move from spec to launch quickly.",
+              badge: "bg-indigo-50 text-indigo-600 border-indigo-200/70",
+            },
+            {
+              icon: Cpu,
+              title: "Modern Tech & AI",
+              desc: "Solve challenging reliability, real-time data, and automation problems using modern web, cloud, and AI tooling.",
+              badge: "bg-sky-50 text-sky-600 border-sky-200/70",
+            },
+            {
+              icon: Users,
+              title: "Skill-First Hiring",
+              desc: "Every application is reviewed fairly with structured AI-assisted matching and direct human evaluation.",
+              badge: "bg-emerald-50 text-emerald-600 border-emerald-200/70",
+            },
+          ].map((card) => {
+            const Icon = card.icon;
+            return (
+              <div
+                key={card.title}
+                className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:border-indigo-200 hover:shadow-md transition-all duration-200"
+              >
+                <div
+                  className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-4 ${card.badge}`}
+                >
+                  <Icon size={18} />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">
+                  {card.title}
+                </h3>
+                <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
+                  {card.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Talent Domains Banner */}
+        <div className="mt-10 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white p-8 sm:p-10 relative overflow-hidden">
+          <div
+            className="absolute inset-0 pointer-events-none opacity-55"
+            style={{
+              background:
+                "radial-gradient(ellipse 55% 65% at 85% 20%, rgba(16,185,129,0.28), transparent 60%), radial-gradient(ellipse 50% 60% at 15% 85%, rgba(59,130,246,0.25), transparent 60%)",
+            }}
+          />
+          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 mb-2">
+                <Layers size={13} /> Join the Khelo Tech Talent Pool
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                Don&apos;t see your exact role today?
+              </h3>
+              <p className="text-sm sm:text-base text-slate-300 mt-2 leading-relaxed">
+                Create your candidate profile, keep your resume ready, and check
+                instant fit scores the moment new engineering, design, or
+                operations positions go live.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-3 rounded-xl text-sm font-bold transition-colors shadow-lg shadow-emerald-500/20"
+              >
+                Create Free Profile
+                <ArrowRight size={15} />
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 border border-white/15 text-white px-5 py-3 rounded-xl text-sm font-semibold transition-colors"
+              >
+                Candidate Sign In
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-slate-200/80 bg-white py-10">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-slate-950 to-indigo-700 flex items-center justify-center">
+                <Trophy size={14} className="text-emerald-400" />
+              </div>
+              <div>
+                <span className="font-bold text-slate-900 text-sm block leading-tight">
+                  Khelo Tech Careers
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  Khelo Tech &amp; Strategy Pvt. Ltd.
+                </span>
+              </div>
+            </div>
+            <p className="text-xs text-slate-500 max-w-sm">
+              Powering real-time digital operations for Indian sports.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+            <a href="#open-roles" className="hover:text-indigo-600">
+              Open Roles
+            </a>
+            <a href="#how-it-works" className="hover:text-indigo-600">
+              How It Works
+            </a>
+            <a href="#why-khelo-tech" className="hover:text-indigo-600">
+              Why Khelo Tech
+            </a>
+            <Link href="/login" className="hover:text-indigo-600">
+              Sign in
+            </Link>
+            <Link href="/register" className="hover:text-indigo-600">
+              Join Talent Pool
+            </Link>
             <a
               href="https://khelo.tech/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-indigo-600 hover:underline font-medium"
+              className="text-indigo-600 hover:underline inline-flex items-center gap-1"
             >
               khelo.tech
+              <ExternalLink size={11} />
             </a>
-          </p>
+          </div>
+        </div>
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 mt-6 pt-5 border-t border-slate-100 text-xs text-slate-400">
+          © {new Date().getFullYear()} Khelo Tech &amp; Strategy Pvt. Ltd. All
+          rights reserved.
         </div>
       </footer>
 

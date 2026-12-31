@@ -1,5 +1,10 @@
 import { apiClient } from "../api-client";
-import { ApiResponse, Application, ApplicationStatus } from "@/types";
+import {
+  ApiResponse,
+  Application,
+  ApplicationStatus,
+  MatchResult,
+} from "@/types";
 
 export async function applyToJob(payload: {
   jobDescriptionId: string;
@@ -45,6 +50,13 @@ export async function updateApplicationNotes(
   const res = await apiClient.patch<ApiResponse<Application>>(
     `/applications/${id}/notes`,
     { notes },
+  );
+  return res.data.data;
+}
+
+export async function matchApplication(id: string): Promise<MatchResult> {
+  const res = await apiClient.post<ApiResponse<MatchResult>>(
+    `/applications/${id}/match`,
   );
   return res.data.data;
 }

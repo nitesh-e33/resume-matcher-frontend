@@ -137,6 +137,7 @@ export interface Application {
   companyName?: string | null;
   resumeId?: string;
   resumeFilename?: string;
+  matchResultId?: string;
   matchScore?: number;
   recruiterNotes?: string | null;
 }
