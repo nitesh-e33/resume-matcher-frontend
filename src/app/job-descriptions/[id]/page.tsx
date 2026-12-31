@@ -18,6 +18,9 @@ import {
   Clock,
   Bookmark,
   IndianRupee,
+  Share2,
+  Copy,
+  ExternalLink,
 } from "lucide-react";
 import {
   getJobDescriptionById,
@@ -295,6 +298,73 @@ export default function JobDescriptionDetailPage() {
             </>
           )}
         </div>
+
+        {/* Shareable Public Job Link Bar */}
+        {jd.isOpen !== false && (
+          <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+              <Share2 size={13} className="text-indigo-500" />
+              Share public job link
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const url = `${window.location.origin}/jobs/${jd.id}`;
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    toast.success("Public job link copied!");
+                  } catch {
+                    toast.error("Could not copy link");
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <Copy size={12} />
+                Copy Link
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${window.location.origin}/jobs/${jd.id}`;
+                  const text = `We're hiring: ${jd.title} at ${jd.companyName ?? "Khelo Tech"}! Check your AI resume match & apply here: ${url}`;
+                  window.open(
+                    `https://wa.me/?text=${encodeURIComponent(text)}`,
+                    "_blank",
+                    "noopener,noreferrer",
+                  );
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+              >
+                WhatsApp
+                <ExternalLink size={11} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${window.location.origin}/jobs/${jd.id}`;
+                  window.open(
+                    `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
+                    "_blank",
+                    "noopener,noreferrer",
+                  );
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 cursor-pointer"
+              >
+                LinkedIn
+                <ExternalLink size={11} />
+              </button>
+              <Link
+                href={`/jobs/${jd.id}`}
+                target="_blank"
+                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100"
+              >
+                Open Public Page
+                <ExternalLink size={11} />
+              </Link>
+            </div>
+          </div>
+        )}
       </motion.div>
 
       <ConfirmDialog

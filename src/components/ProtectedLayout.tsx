@@ -17,18 +17,23 @@ export function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isPublicRoute = PUBLIC_ROUTES.includes(pathname);
+  const isAlwaysAccessibleRoute = pathname.startsWith("/jobs/");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || isAlwaysAccessibleRoute) return;
     if (!user && !isPublicRoute) {
       router.push("/login");
     }
     if (user && isPublicRoute) {
       router.push("/dashboard");
     }
-  }, [user, isLoading, isPublicRoute, router]);
+  }, [user, isLoading, isPublicRoute, isAlwaysAccessibleRoute, router]);
+
+  if (isAlwaysAccessibleRoute) {
+    return <>{children}</>;
+  }
 
   if (isLoading) {
     return (

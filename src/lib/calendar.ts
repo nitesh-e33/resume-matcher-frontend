@@ -1,4 +1,38 @@
-import type { Application, InterviewMode } from "@/types";
+import type {
+  Application,
+  InterviewMode,
+  OfferStatus,
+  ScorecardRecommendation,
+} from "@/types";
+
+export function formatRecommendation(
+  rec?: ScorecardRecommendation | null,
+): string {
+  if (rec === "strong_yes") return "Strong Yes";
+  if (rec === "yes") return "Yes";
+  if (rec === "hold") return "Hold";
+  if (rec === "no") return "No";
+  return "";
+}
+
+export function formatOfferStatus(status?: OfferStatus | null): string {
+  if (status === "draft") return "Draft";
+  if (status === "sent") return "Offer Sent";
+  if (status === "accepted") return "Accepted";
+  if (status === "declined") return "Declined";
+  return "";
+}
+
+export function getScorecardAverage(app: Application): number | null {
+  const vals = [
+    app.scorecardTechnical,
+    app.scorecardCommunication,
+    app.scorecardProblemSolving,
+    app.scorecardCultureFit,
+  ].filter((v): v is number => typeof v === "number" && v >= 1 && v <= 5);
+  if (vals.length === 0) return null;
+  return Math.round((vals.reduce((s, n) => s + n, 0) / vals.length) * 10) / 10;
+}
 
 export function formatInterviewMode(mode?: InterviewMode | null): string {
   if (mode === "video") return "Video Call";
@@ -117,6 +151,11 @@ export function downloadApplicantsCsv(
     "Duration (min)",
     "Meeting Link",
     "Interviewer",
+    "Scorecard Avg (/5)",
+    "Recommendation",
+    "Offer Status",
+    "Offered CTC",
+    "Joining Date",
     "Recruiter Notes",
   ];
 
@@ -139,6 +178,11 @@ export function downloadApplicantsCsv(
     app.interviewDurationMinutes ?? "",
     app.interviewMeetingLink ?? "",
     app.interviewerName ?? "",
+    getScorecardAverage(app) ?? "",
+    formatRecommendation(app.scorecardRecommendation),
+    formatOfferStatus(app.offerStatus),
+    app.offeredCtc ?? "",
+    app.joiningDate ?? "",
     app.recruiterNotes ?? "",
   ]);
 

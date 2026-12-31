@@ -42,12 +42,14 @@ export default function DashboardPage() {
       icon: Briefcase,
     },
     {
-      label: isRecruiter ? "Candidate Resumes" : "My Resumes",
-      value: stats?.totalResumes ?? 0,
+      label: isRecruiter ? "Total Applications" : "My Resumes",
+      value: isRecruiter
+        ? (stats?.totalApplications ?? 0)
+        : (stats?.totalResumes ?? 0),
       suffix: "",
-      href: "/resumes",
+      href: isRecruiter ? "/job-descriptions" : "/resumes",
       iconBg: "bg-violet-50 text-violet-600 border-violet-100",
-      icon: FileText,
+      icon: isRecruiter ? Users : FileText,
     },
     {
       label: "Matches Run",
@@ -230,6 +232,172 @@ export default function DashboardPage() {
           );
         })}
       </motion.div>
+
+      {/* Recruiter Hiring Funnel & Role Performance */}
+      {isRecruiter && stats?.funnel && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Funnel Breakdown */}
+          <motion.div
+            variants={fadeUpItem}
+            className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">
+                Hiring Funnel
+              </h2>
+              <p className="text-xs text-slate-400">
+                Stage distribution across {stats.funnel.totalApplications}{" "}
+                application{stats.funnel.totalApplications === 1 ? "" : "s"}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {(
+                [
+                  {
+                    label: "Applied",
+                    count: stats.funnel.applied,
+                    bar: "bg-indigo-500",
+                    text: "text-indigo-700",
+                  },
+                  {
+                    label: "Shortlisted",
+                    count: stats.funnel.shortlisted,
+                    bar: "bg-violet-500",
+                    text: "text-violet-700",
+                  },
+                  {
+                    label: "Interview",
+                    count: stats.funnel.interview,
+                    bar: "bg-amber-500",
+                    text: "text-amber-700",
+                  },
+                  {
+                    label: "Hired",
+                    count: stats.funnel.hired,
+                    bar: "bg-emerald-500",
+                    text: "text-emerald-700",
+                  },
+                  {
+                    label: "Rejected",
+                    count: stats.funnel.rejected,
+                    bar: "bg-rose-400",
+                    text: "text-rose-600",
+                  },
+                ] as const
+              ).map((stage) => {
+                const pct =
+                  stats.funnel && stats.funnel.totalApplications > 0
+                    ? Math.round(
+                        (stage.count / stats.funnel.totalApplications) * 100,
+                      )
+                    : 0;
+                return (
+                  <div key={stage.label} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate-700">
+                        {stage.label}
+                      </span>
+                      <span className={`font-bold tabular-nums ${stage.text}`}>
+                        {stage.count}{" "}
+                        <span className="text-slate-400 font-normal">
+                          ({pct}%)
+                        </span>
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${stage.bar}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </motion.div>
+
+          {/* Per-Job Pipeline Table */}
+          <motion.div
+            variants={fadeUpItem}
+            className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Role Pipeline Overview
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Applicants &amp; average fit per job description
+                </p>
+              </div>
+              <Link
+                href="/job-descriptions"
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1"
+              >
+                All jobs <ArrowRight size={13} />
+              </Link>
+            </div>
+
+            {stats.perJobStats && stats.perJobStats.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                      <th className="px-5 py-2.5">Role</th>
+                      <th className="px-3 py-2.5 text-center">Applied</th>
+                      <th className="px-3 py-2.5 text-center">Interview</th>
+                      <th className="px-3 py-2.5 text-center">Hired</th>
+                      <th className="px-4 py-2.5 text-right">Avg Fit</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {stats.perJobStats.map((job) => (
+                      <tr
+                        key={job.id}
+                        className="hover:bg-slate-50/70 transition-colors"
+                      >
+                        <td className="px-5 py-3">
+                          <Link
+                            href={`/job-descriptions/${job.id}/applicants`}
+                            className="font-semibold text-slate-900 hover:text-indigo-600 truncate block max-w-[200px]"
+                          >
+                            {job.title}
+                          </Link>
+                        </td>
+                        <td className="px-3 py-3 text-center font-bold text-slate-700 tabular-nums">
+                          {job.applicantCount}
+                        </td>
+                        <td className="px-3 py-3 text-center font-semibold text-amber-700 tabular-nums">
+                          {job.interviewCount}
+                        </td>
+                        <td className="px-3 py-3 text-center font-semibold text-emerald-700 tabular-nums">
+                          {job.hiredCount}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {job.averageMatchScore !== null ? (
+                            <ScoreBadge
+                              score={job.averageMatchScore}
+                              size="sm"
+                            />
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="p-8 text-center text-xs text-slate-500">
+                Post your first job description to start tracking pipeline
+                analytics.
+              </div>
+            )}
+          </motion.div>
+        </div>
+      )}
 
       {/* Bottom Bento Row: Recent Matches + Match Quality Ring */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

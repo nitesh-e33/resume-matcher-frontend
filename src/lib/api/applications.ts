@@ -6,6 +6,8 @@ import {
   ApplyToJobPayload,
   MatchResult,
   ScheduleInterviewPayload,
+  UpdateOfferPayload,
+  UpdateScorecardPayload,
 } from "@/types";
 
 export async function applyToJob(
@@ -68,6 +70,28 @@ export async function scheduleInterview(
 export async function cancelInterview(id: string): Promise<Application> {
   const res = await apiClient.delete<ApiResponse<Application>>(
     `/applications/${id}/interview`,
+  );
+  return res.data.data;
+}
+
+export async function updateApplicationScorecard(
+  id: string,
+  payload: UpdateScorecardPayload,
+): Promise<Application> {
+  const res = await apiClient.patch<ApiResponse<Application>>(
+    `/applications/${id}/scorecard`,
+    payload,
+  );
+  return res.data.data;
+}
+
+export async function updateApplicationOffer(
+  id: string,
+  payload: UpdateOfferPayload,
+): Promise<Application> {
+  const res = await apiClient.patch<ApiResponse<Application>>(
+    `/applications/${id}/offer`,
+    payload,
   );
   return res.data.data;
 }

@@ -18,6 +18,7 @@ import {
   ExternalLink,
   UserCheck,
   IndianRupee,
+  Award,
 } from "lucide-react";
 import {
   getMyApplications,
@@ -26,6 +27,7 @@ import {
 import {
   downloadInterviewIcs,
   formatInterviewMode,
+  formatOfferStatus,
 } from "@/lib/calendar";
 import type { ApplicationStatus } from "@/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -296,6 +298,62 @@ export default function MyApplicationsPage() {
                   {app.interviewInstructions && (
                     <p className="text-xs text-slate-700 bg-white/70 border border-amber-200/60 rounded-lg px-3 py-2 whitespace-pre-wrap">
                       {app.interviewInstructions}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Offer Card (visible only once extended by HR) */}
+              {app.offerStatus && app.offerStatus !== "draft" && (
+                <div
+                  className={`mt-4 rounded-xl border p-4 space-y-2 ${
+                    app.offerStatus === "accepted"
+                      ? "bg-emerald-50/80 border-emerald-200"
+                      : app.offerStatus === "declined"
+                        ? "bg-rose-50/70 border-rose-200"
+                        : "bg-indigo-50/70 border-indigo-200"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-800">
+                      <Award
+                        size={14}
+                        className={
+                          app.offerStatus === "accepted"
+                            ? "text-emerald-600"
+                            : app.offerStatus === "declined"
+                              ? "text-rose-600"
+                              : "text-indigo-600"
+                        }
+                      />
+                      {formatOfferStatus(app.offerStatus)}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                      {app.offeredCtc && (
+                        <span className="inline-flex items-center gap-0.5 bg-white/85 border border-slate-200/80 px-2.5 py-0.5 rounded-full text-emerald-700">
+                          <IndianRupee size={11} />
+                          {app.offeredCtc}
+                        </span>
+                      )}
+                      {app.joiningDate && (
+                        <span className="inline-flex items-center gap-1 bg-white/85 border border-slate-200/80 px-2.5 py-0.5 rounded-full text-slate-700">
+                          <Calendar size={11} />
+                          DOJ:{" "}
+                          {new Date(app.joiningDate).toLocaleDateString(
+                            "en-IN",
+                            {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            },
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {app.offerNotes && (
+                    <p className="text-xs text-slate-700 bg-white/70 border border-slate-200/60 rounded-lg px-3 py-2 whitespace-pre-wrap">
+                      {app.offerNotes}
                     </p>
                   )}
                 </div>

@@ -39,6 +39,8 @@ import {
   FileSpreadsheet,
   SlidersHorizontal,
   Zap,
+  Star,
+  Award,
 } from "lucide-react";
 import {
   getApplicationsForJD,
@@ -47,6 +49,8 @@ import {
   matchApplication,
   scheduleInterview,
   cancelInterview,
+  updateApplicationScorecard,
+  updateApplicationOffer,
 } from "@/lib/api/applications";
 import { generateInterviewPrep, getMatchById } from "@/lib/api/match";
 import { getResumeFileBlob } from "@/lib/api/resumes";
@@ -54,6 +58,9 @@ import {
   downloadApplicantsCsv,
   downloadInterviewIcs,
   formatInterviewMode,
+  formatOfferStatus,
+  formatRecommendation,
+  getScorecardAverage,
 } from "@/lib/calendar";
 import type {
   Application,
@@ -61,6 +68,8 @@ import type {
   InterviewMode,
   InterviewPrepResult,
   MatchResult,
+  OfferStatus,
+  ScorecardRecommendation,
 } from "@/types";
 import { ScoreBadge, ScoreRing } from "@/components/ui/ScoreRing";
 import { ModalShell } from "@/components/ui/ModalShell";
@@ -269,6 +278,62 @@ function ApplicantInfoChips({ app }: { app: Application }) {
   );
 }
 
+function StarRatingInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (next: number) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-b-0">
+      <span className="text-sm font-medium text-slate-700">{label}</span>
+      <div className="flex items-center gap-1">
+        {[1, 2, 3, 4, 5].map((n) => {
+          const filled = value !== null && n <= value;
+          return (
+            <button
+              key={n}
+              type="button"
+              onClick={() => onChange(n)}
+              aria-label={`${label}: ${n} star`}
+              className="p-0.5 cursor-pointer transition-transform hover:scale-110"
+            >
+              <Star
+                size={18}
+                className={
+                  filled
+                    ? "text-amber-400 fill-amber-400"
+                    : "text-slate-300 hover:text-amber-300"
+                }
+              />
+            </button>
+          );
+        })}
+        <span className="text-xs font-bold text-slate-500 w-7 text-right tabular-nums">
+          {value ? `${value}/5` : "—"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+const recBadgeStyles: Record<ScorecardRecommendation, string> = {
+  strong_yes: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  yes: "bg-sky-50 text-sky-700 border-sky-200",
+  hold: "bg-amber-50 text-amber-800 border-amber-200",
+  no: "bg-rose-50 text-rose-700 border-rose-200",
+};
+
+const offerBadgeStyles: Record<OfferStatus, string> = {
+  draft: "bg-slate-100 text-slate-700 border-slate-200",
+  sent: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  accepted: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  declined: "bg-rose-50 text-rose-700 border-rose-200",
+};
+
 export default function ApplicantsPage() {
   const params = useParams<{ id: string }>();
   const jobDescriptionId = params.id;
@@ -321,6 +386,26 @@ export default function ApplicantsPage() {
   const [interviewerName, setInterviewerName] = useState("");
   const [interviewInstructions, setInterviewInstructions] = useState("");
   const [moveToInterview, setMoveToInterview] = useState(true);
+
+  // Scorecard Modal
+  const [scorecardTarget, setScorecardTarget] = useState<Application | null>(
+    null,
+  );
+  const [scTechnical, setScTechnical] = useState<number | null>(null);
+  const [scCommunication, setScCommunication] = useState<number | null>(null);
+  const [scProblemSolving, setScProblemSolving] = useState<number | null>(null);
+  const [scCultureFit, setScCultureFit] = useState<number | null>(null);
+  const [scRecommendation, setScRecommendation] =
+    useState<ScorecardRecommendation | null>(null);
+  const [scNotes, setScNotes] = useState("");
+
+  // Offer Tracker Modal
+  const [offerTarget, setOfferTarget] = useState<Application | null>(null);
+  const [offerStatus, setOfferStatus] = useState<OfferStatus>("draft");
+  const [offeredCtc, setOfferedCtc] = useState("");
+  const [joiningDate, setJoiningDate] = useState("");
+  const [offerNotes, setOfferNotes] = useState("");
+  const [moveToHired, setMoveToHired] = useState(true);
 
   const { data: applications, isLoading } = useQuery({
     queryKey: ["applications", "jd", jobDescriptionId],
@@ -458,6 +543,61 @@ export default function ApplicantsPage() {
     },
     onError: () => toast.error("Failed to cancel interview"),
   });
+
+  const scorecardMutation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Parameters<typeof updateApplicationScorecard>[1];
+    }) => updateApplicationScorecard(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["applications", "jd", jobDescriptionId],
+      });
+      toast.success("Interview scorecard saved");
+      setScorecardTarget(null);
+    },
+    onError: () => toast.error("Failed to save scorecard"),
+  });
+
+  const offerMutation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Parameters<typeof updateApplicationOffer>[1];
+    }) => updateApplicationOffer(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["applications", "jd", jobDescriptionId],
+      });
+      toast.success("Offer details updated");
+      setOfferTarget(null);
+    },
+    onError: () => toast.error("Failed to update offer details"),
+  });
+
+  const openScorecardModal = (app: Application) => {
+    setScorecardTarget(app);
+    setScTechnical(app.scorecardTechnical ?? null);
+    setScCommunication(app.scorecardCommunication ?? null);
+    setScProblemSolving(app.scorecardProblemSolving ?? null);
+    setScCultureFit(app.scorecardCultureFit ?? null);
+    setScRecommendation(app.scorecardRecommendation ?? null);
+    setScNotes(app.scorecardNotes ?? "");
+  };
+
+  const openOfferModal = (app: Application) => {
+    setOfferTarget(app);
+    setOfferStatus(app.offerStatus ?? "draft");
+    setOfferedCtc(app.offeredCtc ?? "");
+    setJoiningDate(app.joiningDate ?? "");
+    setOfferNotes(app.offerNotes ?? "");
+    setMoveToHired(app.status !== "hired");
+  };
 
   const prepMutation = useMutation({
     mutationFn: (resumeId: string) =>
@@ -1049,11 +1189,91 @@ export default function ApplicantsPage() {
                             {/* HR Screening Chips */}
                             <ApplicantInfoChips app={app} />
 
+                          {(getScorecardAverage(app) !== null ||
+                            app.scorecardRecommendation ||
+                            app.offerStatus) && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {(getScorecardAverage(app) !== null ||
+                                app.scorecardRecommendation) && (
+                                <button
+                                  type="button"
+                                  onClick={() => openScorecardModal(app)}
+                                  className={`inline-flex items-center gap-1 text-[11px] font-semibold border rounded-md px-2 py-0.5 cursor-pointer ${
+                                    app.scorecardRecommendation
+                                      ? recBadgeStyles[
+                                          app.scorecardRecommendation
+                                        ]
+                                      : "bg-amber-50 text-amber-800 border-amber-200"
+                                  }`}
+                                >
+                                  <Star size={11} className="fill-current" />
+                                  {getScorecardAverage(app) ?? "Rated"}
+                                  {app.scorecardRecommendation
+                                    ? ` · ${formatRecommendation(app.scorecardRecommendation)}`
+                                    : ""}
+                                </button>
+                              )}
+                              {app.offerStatus && (
+                                <button
+                                  type="button"
+                                  onClick={() => openOfferModal(app)}
+                                  className={`inline-flex items-center gap-1 text-[11px] font-semibold border rounded-md px-2 py-0.5 cursor-pointer ${offerBadgeStyles[app.offerStatus]}`}
+                                >
+                                  <Award size={11} />
+                                  {formatOfferStatus(app.offerStatus)}
+                                  {app.offeredCtc ? ` · ${app.offeredCtc}` : ""}
+                                  {app.joiningDate
+                                    ? ` · DOJ ${app.joiningDate}`
+                                    : ""}
+                                </button>
+                              )}
+                            </div>
+                          )}
+
                             {/* Scheduled Interview Pill */}
                             <InterviewBadge
                               app={app}
                               onClick={() => openInterviewModal(app)}
                             />
+
+                            {/* Scorecard & Offer Pills */}
+                            {(getScorecardAverage(app) !== null ||
+                              app.scorecardRecommendation ||
+                              app.offerStatus) && (
+                              <div className="flex flex-wrap items-center gap-1">
+                                {(getScorecardAverage(app) !== null ||
+                                  app.scorecardRecommendation) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openScorecardModal(app)}
+                                    className={`inline-flex items-center gap-1 text-[10px] font-semibold border rounded-md px-1.5 py-0.5 cursor-pointer ${
+                                      app.scorecardRecommendation
+                                        ? recBadgeStyles[
+                                            app.scorecardRecommendation
+                                          ]
+                                        : "bg-amber-50 text-amber-800 border-amber-200"
+                                    }`}
+                                  >
+                                    <Star size={10} className="fill-current" />
+                                    {getScorecardAverage(app) ?? "Rated"}
+                                    {app.scorecardRecommendation
+                                      ? ` · ${formatRecommendation(app.scorecardRecommendation)}`
+                                      : ""}
+                                  </button>
+                                )}
+                                {app.offerStatus && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openOfferModal(app)}
+                                    className={`inline-flex items-center gap-1 text-[10px] font-semibold border rounded-md px-1.5 py-0.5 cursor-pointer ${offerBadgeStyles[app.offerStatus]}`}
+                                  >
+                                    <Award size={10} />
+                                    {formatOfferStatus(app.offerStatus)}
+                                    {app.offeredCtc ? ` · ${app.offeredCtc}` : ""}
+                                  </button>
+                                )}
+                              </div>
+                            )}
 
                             {app.recruiterNotes && (
                               <p className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5 line-clamp-2 leading-relaxed">
@@ -1118,6 +1338,28 @@ export default function ApplicantsPage() {
                               >
                                 <Sparkles size={11} />
                                 Qs
+                              </button>
+                            </div>
+
+                            {/* Scorecard & Offer Actions */}
+                            <div className="grid grid-cols-2 gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openScorecardModal(app)}
+                                className="inline-flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-700 bg-slate-50 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200 px-1.5 py-1.5 rounded-lg border border-slate-200/80 transition-colors cursor-pointer"
+                                title="Interview scorecard & rating"
+                              >
+                                <Star size={11} />
+                                Scorecard
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openOfferModal(app)}
+                                className="inline-flex items-center justify-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50/60 hover:bg-emerald-100/70 px-1.5 py-1.5 rounded-lg border border-emerald-200/70 transition-colors cursor-pointer"
+                                title="Offer & joining tracker"
+                              >
+                                <Award size={11} />
+                                Offer
                               </button>
                             </div>
 
@@ -1223,6 +1465,47 @@ export default function ApplicantsPage() {
 
                           <ApplicantInfoChips app={app} />
 
+                          {(getScorecardAverage(app) !== null ||
+                            app.scorecardRecommendation ||
+                            app.offerStatus) && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {(getScorecardAverage(app) !== null ||
+                                app.scorecardRecommendation) && (
+                                <button
+                                  type="button"
+                                  onClick={() => openScorecardModal(app)}
+                                  className={`inline-flex items-center gap-1 text-[11px] font-semibold border rounded-md px-2 py-0.5 cursor-pointer ${
+                                    app.scorecardRecommendation
+                                      ? recBadgeStyles[
+                                          app.scorecardRecommendation
+                                        ]
+                                      : "bg-amber-50 text-amber-800 border-amber-200"
+                                  }`}
+                                >
+                                  <Star size={11} className="fill-current" />
+                                  {getScorecardAverage(app) ?? "Rated"}
+                                  {app.scorecardRecommendation
+                                    ? ` · ${formatRecommendation(app.scorecardRecommendation)}`
+                                    : ""}
+                                </button>
+                              )}
+                              {app.offerStatus && (
+                                <button
+                                  type="button"
+                                  onClick={() => openOfferModal(app)}
+                                  className={`inline-flex items-center gap-1 text-[11px] font-semibold border rounded-md px-2 py-0.5 cursor-pointer ${offerBadgeStyles[app.offerStatus]}`}
+                                >
+                                  <Award size={11} />
+                                  {formatOfferStatus(app.offerStatus)}
+                                  {app.offeredCtc ? ` · ${app.offeredCtc}` : ""}
+                                  {app.joiningDate
+                                    ? ` · DOJ ${app.joiningDate}`
+                                    : ""}
+                                </button>
+                              )}
+                            </div>
+                          )}
+
                           {app.recruiterNotes && (
                             <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-1.5">
                               <span className="font-semibold text-slate-700">
@@ -1305,6 +1588,24 @@ export default function ApplicantsPage() {
                         >
                           <Sparkles size={12} />
                           Qs
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => openScorecardModal(app)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-lg hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200 cursor-pointer"
+                        >
+                          <Star size={12} />
+                          Scorecard
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => openOfferModal(app)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg hover:bg-emerald-100/70 cursor-pointer"
+                        >
+                          <Award size={12} />
+                          Offer
                         </button>
 
                         <StatusSelect
@@ -1824,6 +2125,292 @@ export default function ApplicantsPage() {
             {notesMutation.isPending ? "Saving..." : "Save Note"}
           </button>
         </div>
+      </ModalShell>
+
+      {/* Interview Scorecard Modal */}
+      <ModalShell
+        isOpen={!!scorecardTarget}
+        onClose={() => setScorecardTarget(null)}
+        maxWidth="max-w-lg"
+      >
+        {scorecardTarget && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              scorecardMutation.mutate({
+                id: scorecardTarget.id,
+                payload: {
+                  technical: scTechnical,
+                  communication: scCommunication,
+                  problemSolving: scProblemSolving,
+                  cultureFit: scCultureFit,
+                  recommendation: scRecommendation,
+                  notes: scNotes,
+                },
+              });
+            }}
+            className="space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+                  <Star size={18} className="fill-amber-400" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Interview Scorecard
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Structured evaluation for {scorecardTarget.candidateName}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScorecardTarget(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="bg-slate-50/70 border border-slate-200/70 rounded-xl px-4 py-1">
+              <StarRatingInput
+                label="Technical Skills"
+                value={scTechnical}
+                onChange={setScTechnical}
+              />
+              <StarRatingInput
+                label="Communication"
+                value={scCommunication}
+                onChange={setScCommunication}
+              />
+              <StarRatingInput
+                label="Problem Solving"
+                value={scProblemSolving}
+                onChange={setScProblemSolving}
+              />
+              <StarRatingInput
+                label="Culture & Team Fit"
+                value={scCultureFit}
+                onChange={setScCultureFit}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-2">
+                Hiring Recommendation
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(
+                  [
+                    { id: "strong_yes", label: "Strong Yes" },
+                    { id: "yes", label: "Yes" },
+                    { id: "hold", label: "Hold" },
+                    { id: "no", label: "No" },
+                  ] as const
+                ).map((rec) => {
+                  const selected = scRecommendation === rec.id;
+                  return (
+                    <button
+                      key={rec.id}
+                      type="button"
+                      onClick={() =>
+                        setScRecommendation(selected ? null : rec.id)
+                      }
+                      className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                        selected
+                          ? recBadgeStyles[rec.id] + " ring-2 ring-offset-1 ring-slate-200"
+                          : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      {rec.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Evaluation Summary{" "}
+                <span className="text-slate-400 font-normal">(Private)</span>
+              </label>
+              <textarea
+                rows={3}
+                value={scNotes}
+                onChange={(e) => setScNotes(e.target.value)}
+                placeholder="Key strengths observed, concerns, or follow-up areas..."
+                maxLength={2000}
+                className="w-full border border-slate-200 rounded-xl p-3 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setScorecardTarget(null)}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={scorecardMutation.isPending}
+                className="inline-flex items-center gap-1.5 bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+              >
+                <Save size={14} />
+                {scorecardMutation.isPending ? "Saving..." : "Save Scorecard"}
+              </button>
+            </div>
+          </form>
+        )}
+      </ModalShell>
+
+      {/* Offer & Joining Tracker Modal */}
+      <ModalShell
+        isOpen={!!offerTarget}
+        onClose={() => setOfferTarget(null)}
+        maxWidth="max-w-lg"
+      >
+        {offerTarget && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              offerMutation.mutate({
+                id: offerTarget.id,
+                payload: {
+                  offerStatus,
+                  offeredCtc,
+                  joiningDate,
+                  offerNotes,
+                  moveToHiredStage: moveToHired,
+                },
+              });
+            }}
+            className="space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                  <Award size={18} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Offer &amp; Joining Tracker
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {offerTarget.candidateName}
+                    {offerTarget.expectedCtc
+                      ? ` · Expected: ${offerTarget.expectedCtc}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOfferTarget(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Offer Status
+                </label>
+                <select
+                  value={offerStatus}
+                  onChange={(e) =>
+                    setOfferStatus(e.target.value as OfferStatus)
+                  }
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                >
+                  <option value="draft">Draft (Internal Only)</option>
+                  <option value="sent">Offer Sent (Visible to Candidate)</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="declined">Declined</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Offered CTC
+                </label>
+                <input
+                  type="text"
+                  value={offeredCtc}
+                  onChange={(e) => setOfferedCtc(e.target.value)}
+                  placeholder="e.g. 12 LPA"
+                  maxLength={60}
+                  className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Proposed Date of Joining
+              </label>
+              <input
+                type="date"
+                value={joiningDate}
+                onChange={(e) => setJoiningDate(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Offer Details / Message{" "}
+                <span className="text-slate-400 font-normal">
+                  (shared with candidate when status is not Draft)
+                </span>
+              </label>
+              <textarea
+                rows={3}
+                value={offerNotes}
+                onChange={(e) => setOfferNotes(e.target.value)}
+                placeholder="Joining location, probation terms, documents to carry..."
+                maxLength={2000}
+                className="w-full border border-slate-200 rounded-xl p-3 text-sm text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              />
+            </div>
+
+            {offerTarget.status !== "hired" &&
+              (offerStatus === "sent" || offerStatus === "accepted") && (
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={moveToHired}
+                    onChange={(e) => setMoveToHired(e.target.checked)}
+                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  Automatically move candidate to <strong>Hired</strong> stage
+                </label>
+              )}
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setOfferTarget(null)}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={offerMutation.isPending}
+                className="inline-flex items-center gap-1.5 bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+              >
+                <Save size={14} />
+                {offerMutation.isPending ? "Saving..." : "Save Offer"}
+              </button>
+            </div>
+          </form>
+        )}
       </ModalShell>
 
       {/* AI Screening Questions Modal */}

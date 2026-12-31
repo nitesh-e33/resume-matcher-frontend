@@ -651,13 +651,22 @@ export default function KheloTechCareersPage() {
                         </Link>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setViewingJob(jd)}
-                        className="w-full text-center text-xs font-medium text-slate-500 hover:text-indigo-600 py-1 transition-colors cursor-pointer"
-                      >
-                        Read full role description
-                      </button>
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewingJob(jd)}
+                          className="text-xs font-medium text-slate-500 hover:text-indigo-600 py-1 transition-colors cursor-pointer"
+                        >
+                          Quick preview
+                        </button>
+                        <Link
+                          href={`/jobs/${jd.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 py-1"
+                        >
+                          Shareable page
+                          <ExternalLink size={11} />
+                        </Link>
+                      </div>
                     </div>
                   </motion.div>
                 );

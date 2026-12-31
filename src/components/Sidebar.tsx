@@ -14,6 +14,7 @@ import {
   Briefcase,
   Trophy,
   X,
+  UserPlus,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 
@@ -32,6 +33,7 @@ const recruiterNavItems = [
   { label: "Candidate Resumes", href: "/resumes", icon: Users },
   { label: "Bulk Match", href: "/match", icon: Sparkles, exact: true },
   { label: "Match History", href: "/match/history", icon: History },
+  { label: "HR Team", href: "/team", icon: UserPlus },
 ];
 
 const candidateNavItems = [

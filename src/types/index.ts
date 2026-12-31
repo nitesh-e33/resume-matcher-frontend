@@ -78,11 +78,34 @@ export interface ApiResponse<T> {
   data: T;
 }
 
+export interface HiringFunnel {
+  applied: number;
+  shortlisted: number;
+  interview: number;
+  hired: number;
+  rejected: number;
+  totalApplications: number;
+}
+
+export interface JobPerformanceStat {
+  id: string;
+  title: string;
+  isOpen: boolean;
+  applicantCount: number;
+  shortlistedCount: number;
+  interviewCount: number;
+  hiredCount: number;
+  averageMatchScore: number | null;
+}
+
 export interface DashboardStats {
   totalJobDescriptions: number;
   totalResumes: number;
+  totalApplications?: number;
   totalMatches: number;
   averageScore: number;
+  funnel?: HiringFunnel;
+  perJobStats?: JobPerformanceStat[];
   recentMatches: {
     id: string;
     score: number;
@@ -90,6 +113,15 @@ export interface DashboardStats {
     resumeFilename: string;
     createdAt: string;
   }[];
+}
+
+export interface RecruiterMember {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  companyName: string | null;
+  createdAt: string;
 }
 
 export type UserRole = "recruiter" | "candidate";
@@ -126,6 +158,8 @@ export type ApplicationStatus =
   | "hired";
 
 export type InterviewMode = "video" | "phone" | "in_person";
+export type ScorecardRecommendation = "strong_yes" | "yes" | "hold" | "no";
+export type OfferStatus = "draft" | "sent" | "accepted" | "declined";
 
 export interface Application {
   id: string;
@@ -154,6 +188,33 @@ export interface Application {
   interviewMeetingLink?: string | null;
   interviewerName?: string | null;
   interviewInstructions?: string | null;
+  scorecardTechnical?: number | null;
+  scorecardCommunication?: number | null;
+  scorecardProblemSolving?: number | null;
+  scorecardCultureFit?: number | null;
+  scorecardRecommendation?: ScorecardRecommendation | null;
+  scorecardNotes?: string | null;
+  offerStatus?: OfferStatus | null;
+  offeredCtc?: string | null;
+  joiningDate?: string | null;
+  offerNotes?: string | null;
+}
+
+export interface UpdateScorecardPayload {
+  technical?: number | null;
+  communication?: number | null;
+  problemSolving?: number | null;
+  cultureFit?: number | null;
+  recommendation?: ScorecardRecommendation | null;
+  notes?: string | null;
+}
+
+export interface UpdateOfferPayload {
+  offerStatus?: OfferStatus | null;
+  offeredCtc?: string | null;
+  joiningDate?: string | null;
+  offerNotes?: string | null;
+  moveToHiredStage?: boolean;
 }
 
 export interface ApplyToJobPayload {
