@@ -4,6 +4,7 @@ import {
   Application,
   ApplicationStatus,
   ApplyToJobPayload,
+  CreateManualApplicationPayload,
   MatchResult,
   ScheduleInterviewPayload,
   UpdateOfferPayload,
@@ -15,6 +16,16 @@ export async function applyToJob(
 ): Promise<Application> {
   const res = await apiClient.post<ApiResponse<Application>>(
     "/applications",
+    payload,
+  );
+  return res.data.data;
+}
+
+export async function addManualApplicant(
+  payload: CreateManualApplicationPayload,
+): Promise<Application> {
+  const res = await apiClient.post<ApiResponse<Application>>(
+    "/applications/manual",
     payload,
   );
   return res.data.data;

@@ -41,6 +41,7 @@ import {
   Zap,
   Star,
   Award,
+  UserPlus,
 } from "lucide-react";
 import {
   getApplicationsForJD,
@@ -73,6 +74,7 @@ import type {
 } from "@/types";
 import { ScoreBadge, ScoreRing } from "@/components/ui/ScoreRing";
 import { ModalShell } from "@/components/ui/ModalShell";
+import { AddManualCandidateModal } from "@/components/AddManualCandidateModal";
 import {
   BackLink,
   EmptyState,
@@ -406,6 +408,9 @@ export default function ApplicantsPage() {
   const [joiningDate, setJoiningDate] = useState("");
   const [offerNotes, setOfferNotes] = useState("");
   const [moveToHired, setMoveToHired] = useState(true);
+
+  // Add Referral / Manual Candidate Modal
+  const [showAddCandidate, setShowAddCandidate] = useState(false);
 
   const { data: applications, isLoading } = useQuery({
     queryKey: ["applications", "jd", jobDescriptionId],
@@ -817,8 +822,18 @@ export default function ApplicantsPage() {
           </p>
         </div>
 
-        {/* View Switcher */}
-        <div className="inline-flex items-center bg-white border border-slate-200/80 p-1 rounded-xl self-start sm:self-auto shadow-xs">
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setShowAddCandidate(true)}
+            className="inline-flex items-center gap-1.5 bg-indigo-600 text-white px-3.5 py-2 rounded-xl text-xs font-semibold hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer"
+          >
+            <UserPlus size={14} />
+            Add Candidate
+          </button>
+
+          {/* View Switcher */}
+          <div className="inline-flex items-center bg-white border border-slate-200/80 p-1 rounded-xl shadow-xs">
           {(
             [
               { id: "board", label: "Kanban Board", icon: LayoutGrid },
@@ -850,6 +865,7 @@ export default function ApplicantsPage() {
               </button>
             );
           })}
+        </div>
         </div>
       </div>
 
@@ -1035,11 +1051,23 @@ export default function ApplicantsPage() {
       {isLoading && <SkeletonList count={3} />}
 
       {!isLoading && applications?.length === 0 && (
-        <EmptyState
-          icon={Users}
-          title="No applicants yet"
-          description="Candidates who apply to this role will appear here with their match score, screening details, and resume."
-        />
+        <div className="space-y-4">
+          <EmptyState
+            icon={Users}
+            title="No applicants yet"
+            description="Candidates who apply to this role will appear here — or add a referral / sourced candidate directly."
+          />
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAddCandidate(true)}
+              className="inline-flex items-center gap-1.5 bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors cursor-pointer"
+            >
+              <UserPlus size={15} />
+              Add Referral / Sourced Candidate
+            </button>
+          </div>
+        </div>
       )}
 
       {!isLoading &&
@@ -1136,6 +1164,14 @@ export default function ApplicantsPage() {
                                     <ScoreBadge score={score} size="sm" />
                                   )}
                                 </div>
+                                {app.applicationSource &&
+                                  app.applicationSource !== "portal" && (
+                                    <span className="inline-flex items-center text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/80 mt-0.5">
+                                      {app.applicationSource === "referral"
+                                        ? "Referral"
+                                        : "HR Added"}
+                                    </span>
+                                  )}
                                 {app.candidateEmail && (
                                   <div className="flex items-center gap-1 mt-0.5 min-w-0">
                                     <span className="text-[10px] text-slate-500 truncate">
@@ -1420,6 +1456,14 @@ export default function ApplicantsPage() {
                             <h3 className="font-semibold text-slate-900 truncate">
                               {app.candidateName}
                             </h3>
+                            {app.applicationSource &&
+                              app.applicationSource !== "portal" && (
+                                <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                                  {app.applicationSource === "referral"
+                                    ? "Referral"
+                                    : "HR Added"}
+                                </span>
+                              )}
                             {hasMatch && (
                               <ScoreBadge
                                 score={score}
@@ -2477,6 +2521,12 @@ export default function ApplicantsPage() {
           ))}
         </div>
       </ModalShell>
+
+      <AddManualCandidateModal
+        isOpen={showAddCandidate}
+        onClose={() => setShowAddCandidate(false)}
+        jobDescriptionId={jobDescriptionId}
+      />
     </div>
   );
 }

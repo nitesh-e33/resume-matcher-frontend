@@ -160,6 +160,7 @@ export type ApplicationStatus =
 export type InterviewMode = "video" | "phone" | "in_person";
 export type ScorecardRecommendation = "strong_yes" | "yes" | "hold" | "no";
 export type OfferStatus = "draft" | "sent" | "accepted" | "declined";
+export type ApplicationSource = "portal" | "referral" | "recruiter_added";
 
 export interface Application {
   id: string;
@@ -169,6 +170,7 @@ export interface Application {
   candidateId?: string;
   candidateName?: string;
   candidateEmail?: string;
+  applicationSource?: ApplicationSource;
   jobDescriptionId?: string;
   jobDescriptionTitle?: string;
   companyName?: string | null;
@@ -226,6 +228,21 @@ export interface ApplyToJobPayload {
   currentCtc?: string;
   expectedCtc?: string;
   portfolioUrl?: string;
+}
+
+export interface CreateManualApplicationPayload {
+  jobDescriptionId: string;
+  resumeId: string;
+  candidateName: string;
+  candidateEmail?: string;
+  phone?: string;
+  noticePeriod?: string;
+  currentCtc?: string;
+  expectedCtc?: string;
+  portfolioUrl?: string;
+  matchResultId?: string;
+  source?: "referral" | "recruiter_added";
+  notes?: string;
 }
 
 export interface ScheduleInterviewPayload {

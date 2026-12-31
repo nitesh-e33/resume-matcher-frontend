@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import {
@@ -23,9 +23,15 @@ import {
   ChevronDown,
   ShieldCheck,
   ArrowRight,
+  Search,
+  UploadCloud,
+  UserPlus,
+  Loader2,
+  X,
+  Calendar,
 } from "lucide-react";
 import { getJobDescriptions } from "@/lib/api/job-descriptions";
-import { getResumes } from "@/lib/api/resumes";
+import { getResumes, uploadResumesBulk } from "@/lib/api/resumes";
 import {
   createCandidateMatch,
   createBulkMatch,
@@ -43,11 +49,14 @@ import {
   AuthenticityCard,
   AuthenticityRiskBadge,
 } from "@/components/AuthenticityCard";
+import { AddManualCandidateModal } from "@/components/AddManualCandidateModal";
 
 function MatchStudioContent() {
   const { user } = useAuth();
   const isRecruiter = user?.role === "recruiter";
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const quickUploadRef = useRef<HTMLInputElement>(null);
 
   const [jobDescriptionId, setJobDescriptionId] = useState(
     searchParams.get("jobDescriptionId") ?? "",
@@ -62,6 +71,17 @@ function MatchStudioContent() {
           .filter(Boolean)
       : [];
   });
+  const [resumeSearch, setResumeSearch] = useState("");
+  const [resumeSourceFilter, setResumeSourceFilter] = useState<
+    "all" | "recruiter_sourced" | "candidate_self"
+  >("all");
+  const [isQuickUploading, setIsQuickUploading] = useState(false);
+
+  // Add-to-pipeline modal from bulk match results
+  const [pipelineTarget, setPipelineTarget] = useState<MatchResult | null>(
+    null,
+  );
+  const [addedResumeIds, setAddedResumeIds] = useState<Set<string>>(new Set());
 
   const { data: jobDescriptions, isLoading: loadingJDs } = useQuery({
     queryKey: ["job-descriptions"],
@@ -91,12 +111,74 @@ function MatchStudioContent() {
     );
   };
 
+  const filteredResumes = useMemo(() => {
+    const list = resumes ?? [];
+    const q = resumeSearch.trim().toLowerCase();
+    return list.filter((r) => {
+      if (resumeSourceFilter !== "all" && r.source !== resumeSourceFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        r.originalFilename.toLowerCase().includes(q) ||
+        (r.uploadedByName ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [resumes, resumeSearch, resumeSourceFilter]);
+
+  const handleQuickUpload = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
+    const pdfs = files.filter((f) => f.type === "application/pdf");
+    if (pdfs.length === 0) {
+      toast.error("Please select PDF files only");
+      return;
+    }
+    setIsQuickUploading(true);
+    try {
+      const res = await uploadResumesBulk(pdfs.slice(0, 10));
+      queryClient.invalidateQueries({ queryKey: ["resumes"] });
+      if (res.uploaded.length > 0) {
+        setSelectedResumeIds((prev) => {
+          const next = new Set(prev);
+          res.uploaded.forEach((r) => next.add(r.id));
+          return Array.from(next);
+        });
+        toast.success(
+          `Uploaded & selected ${res.uploaded.length} resume${res.uploaded.length > 1 ? "s" : ""}`,
+        );
+      }
+      if (res.failed.length > 0) {
+        toast.error(`${res.failed.length} file(s) failed to process`);
+      }
+    } catch {
+      toast.error("Failed to upload PDFs");
+    } finally {
+      setIsQuickUploading(false);
+    }
+  };
+
   const singleResult = candidateMutation.data;
   const bulkResults = bulkMutation.data;
   const isAnalyzing = candidateMutation.isPending || bulkMutation.isPending;
 
+  const allFilteredSelected =
+    filteredResumes.length > 0 &&
+    filteredResumes.every((r) => selectedResumeIds.includes(r.id));
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
+      <input
+        ref={quickUploadRef}
+        type="file"
+        accept="application/pdf"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          void handleQuickUpload(e.target.files);
+          e.target.value = "";
+        }}
+      />
       {/* Studio Header */}
       <div>
         <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2.5 py-1 rounded-full mb-2">
@@ -138,87 +220,215 @@ function MatchStudioContent() {
         </div>
 
         {isRecruiter ? (
-          <div>
-            <div className="flex items-center justify-between mb-2">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <FileText size={14} className="text-violet-500" />
-                2. Select Resumes{" "}
+                2. Select Resumes
                 <span className="normal-case font-normal text-slate-400">
-                  (leave empty to match all your uploaded &amp; applicant resumes)
+                  (leave empty to match all)
                 </span>
               </label>
-              <div className="flex items-center gap-3 text-xs">
-                <Link
-                  href="/resumes/new"
-                  className="font-semibold text-indigo-600 hover:text-indigo-700"
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200/70 font-semibold text-indigo-700 tabular-nums">
+                  {selectedResumeIds.length} selected
+                </span>
+                <button
+                  type="button"
+                  onClick={() => quickUploadRef.current?.click()}
+                  disabled={isQuickUploading}
+                  className="inline-flex items-center gap-1.5 font-semibold px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
                 >
-                  + Bulk Upload
-                </Link>
-                {resumes && resumes.length > 0 && (
-                  <>
-                    <span className="font-medium text-slate-500 tabular-nums">
-                      {selectedResumeIds.length} selected
-                    </span>
+                  {isQuickUploading ? (
+                    <>
+                      <Loader2 size={12} className="animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloud size={13} />
+                      Quick Upload PDFs
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Search + Source Filter + Select All Toolbar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl p-2">
+              <div className="relative flex-1 min-w-[180px]">
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                />
+                <input
+                  type="text"
+                  value={resumeSearch}
+                  onChange={(e) => setResumeSearch(e.target.value)}
+                  placeholder="Search PDF filename or candidate..."
+                  className="w-full border border-slate-200 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+                {resumeSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setResumeSearch("")}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center bg-white border border-slate-200/80 p-0.5 rounded-lg">
+                  {(
+                    [
+                      { id: "all", label: "All" },
+                      { id: "recruiter_sourced", label: "HR Uploaded" },
+                      { id: "candidate_self", label: "Applicants" },
+                    ] as const
+                  ).map((opt) => (
                     <button
+                      key={opt.id}
                       type="button"
-                      onClick={() =>
-                        setSelectedResumeIds(
-                          selectedResumeIds.length === resumes.length
-                            ? []
-                            : resumes.map((r) => r.id),
-                        )
-                      }
-                      className="font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                      onClick={() => setResumeSourceFilter(opt.id)}
+                      className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        resumeSourceFilter === opt.id
+                          ? "bg-indigo-50 text-indigo-700"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
                     >
-                      {selectedResumeIds.length === resumes.length
-                        ? "Clear"
-                        : "Select all"}
+                      {opt.label}
                     </button>
-                  </>
+                  ))}
+                </div>
+
+                {filteredResumes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (allFilteredSelected) {
+                        const filteredSet = new Set(
+                          filteredResumes.map((r) => r.id),
+                        );
+                        setSelectedResumeIds((prev) =>
+                          prev.filter((id) => !filteredSet.has(id)),
+                        );
+                      } else {
+                        setSelectedResumeIds((prev) => {
+                          const next = new Set(prev);
+                          filteredResumes.forEach((r) => next.add(r.id));
+                          return Array.from(next);
+                        });
+                      }
+                    }}
+                    className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 px-2 py-1 rounded-lg hover:bg-indigo-50 cursor-pointer"
+                  >
+                    {allFilteredSelected ? "Unselect all" : "Select shown"}
+                  </button>
+                )}
+                {selectedResumeIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedResumeIds([])}
+                    className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 cursor-pointer"
+                  >
+                    Clear
+                  </button>
                 )}
               </div>
             </div>
-            <div className="border border-slate-200 rounded-xl max-h-60 overflow-y-auto divide-y divide-slate-100 bg-slate-50/40">
+
+            {/* Selectable Card Grid */}
+            <div className="border border-slate-200 rounded-xl max-h-72 overflow-y-auto bg-slate-50/40 p-2.5">
               {loadingResumes && (
-                <p className="p-4 text-sm text-slate-400">Loading resumes...</p>
-              )}
-              {!loadingResumes && resumes?.length === 0 && (
-                <p className="p-4 text-sm text-slate-400">
-                  No resumes available yet.
+                <p className="p-4 text-sm text-slate-400 text-center">
+                  Loading resumes...
                 </p>
               )}
-              {resumes?.map((resume) => {
-                const checked = selectedResumeIds.includes(resume.id);
-                return (
-                  <label
-                    key={resume.id}
-                    className={`flex items-center gap-3 px-4 py-3 text-sm cursor-pointer transition-colors ${
-                      checked
-                        ? "bg-indigo-50/60 text-indigo-950"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
+              {!loadingResumes && filteredResumes.length === 0 && (
+                <div className="p-8 text-center space-y-2">
+                  <p className="text-sm font-medium text-slate-500">
+                    {resumes?.length === 0
+                      ? "No resumes available yet."
+                      : "No resumes match your search or filter."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => quickUploadRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
                   >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleResumeSelection(resume.id)}
-                      className="sr-only"
-                    />
-                    <span
-                      className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                        checked
-                          ? "bg-indigo-600 border-indigo-600 text-white"
-                          : "border-slate-300 bg-white"
-                      }`}
-                    >
-                      {checked && <Check size={11} strokeWidth={3} />}
-                    </span>
-                    <span className="font-medium truncate">
-                      {resume.originalFilename}
-                    </span>
-                  </label>
-                );
-              })}
+                    <UploadCloud size={13} />
+                    Upload PDF resumes now
+                  </button>
+                </div>
+              )}
+
+              {!loadingResumes && filteredResumes.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {filteredResumes.map((resume) => {
+                    const checked = selectedResumeIds.includes(resume.id);
+                    const isHrSourced = resume.source === "recruiter_sourced";
+                    return (
+                      <label
+                        key={resume.id}
+                        className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-all ${
+                          checked
+                            ? "bg-indigo-50/80 border-indigo-300 ring-1 ring-indigo-200"
+                            : "bg-white border-slate-200/80 hover:border-indigo-200"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleResumeSelection(resume.id)}
+                          className="sr-only"
+                        />
+                        <span
+                          className={`mt-0.5 w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                            checked
+                              ? "bg-indigo-600 border-indigo-600 text-white"
+                              : "border-slate-300 bg-white"
+                          }`}
+                        >
+                          {checked && <Check size={11} strokeWidth={3} />}
+                        </span>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="text-xs font-semibold text-slate-900 truncate font-mono">
+                            {resume.originalFilename}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
+                                isHrSourced
+                                  ? "bg-amber-50 text-amber-800 border border-amber-200/70"
+                                  : "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                              }`}
+                            >
+                              {isHrSourced ? "HR Uploaded" : "Candidate"}
+                            </span>
+                            {resume.uploadedByName && (
+                              <span className="text-[10px] text-slate-500 truncate max-w-[110px]">
+                                {resume.uploadedByName}
+                              </span>
+                            )}
+                            {resume.createdAt && (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] text-slate-400">
+                                <Calendar size={9} />
+                                {new Date(resume.createdAt).toLocaleDateString(
+                                  "en-IN",
+                                  { day: "numeric", month: "short" },
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -346,6 +556,26 @@ function MatchStudioContent() {
                             score={result.authenticity.authenticityScore}
                           />
                         )}
+                        {result.resumeId &&
+                          (addedResumeIds.has(result.resumeId) ? (
+                            <Link
+                              href={`/job-descriptions/${jobDescriptionId}/applicants`}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg"
+                            >
+                              <CheckCircle2 size={13} />
+                              In Pipeline · Open
+                              <ArrowRight size={12} />
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setPipelineTarget(result)}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <UserPlus size={13} />
+                              Add to Pipeline
+                            </button>
+                          ))}
                         <Link
                           href={`/match/history/${result.id}`}
                           className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100/80 border border-indigo-200/80 px-3 py-1.5 rounded-lg transition-colors"
@@ -363,6 +593,22 @@ function MatchStudioContent() {
             ))}
           </div>
         </motion.div>
+      )}
+
+      {/* Add Referral / Manually Uploaded Candidate to Pipeline Modal */}
+      {isRecruiter && jobDescriptionId && (
+        <AddManualCandidateModal
+          isOpen={!!pipelineTarget}
+          onClose={() => setPipelineTarget(null)}
+          jobDescriptionId={jobDescriptionId}
+          presetResumeId={pipelineTarget?.resumeId}
+          presetResumeFilename={pipelineTarget?.resumeFilename}
+          presetMatchResultId={pipelineTarget?.id}
+          presetMatchScore={pipelineTarget?.score}
+          onSuccess={(addedId) =>
+            setAddedResumeIds((prev) => new Set(prev).add(addedId))
+          }
+        />
       )}
     </div>
   );
