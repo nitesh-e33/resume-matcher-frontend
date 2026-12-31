@@ -3,14 +3,14 @@ import {
   ApiResponse,
   Application,
   ApplicationStatus,
+  ApplyToJobPayload,
   MatchResult,
+  ScheduleInterviewPayload,
 } from "@/types";
 
-export async function applyToJob(payload: {
-  jobDescriptionId: string;
-  resumeId: string;
-  matchResultId?: string;
-}): Promise<Application> {
+export async function applyToJob(
+  payload: ApplyToJobPayload,
+): Promise<Application> {
   const res = await apiClient.post<ApiResponse<Application>>(
     "/applications",
     payload,
@@ -50,6 +50,24 @@ export async function updateApplicationNotes(
   const res = await apiClient.patch<ApiResponse<Application>>(
     `/applications/${id}/notes`,
     { notes },
+  );
+  return res.data.data;
+}
+
+export async function scheduleInterview(
+  id: string,
+  payload: ScheduleInterviewPayload,
+): Promise<Application> {
+  const res = await apiClient.patch<ApiResponse<Application>>(
+    `/applications/${id}/interview`,
+    payload,
+  );
+  return res.data.data;
+}
+
+export async function cancelInterview(id: string): Promise<Application> {
+  const res = await apiClient.delete<ApiResponse<Application>>(
+    `/applications/${id}/interview`,
   );
   return res.data.data;
 }

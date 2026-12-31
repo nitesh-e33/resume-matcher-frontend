@@ -125,6 +125,8 @@ export type ApplicationStatus =
   | "rejected"
   | "hired";
 
+export type InterviewMode = "video" | "phone" | "in_person";
+
 export interface Application {
   id: string;
   status: ApplicationStatus;
@@ -132,6 +134,7 @@ export interface Application {
   updatedAt: string;
   candidateId?: string;
   candidateName?: string;
+  candidateEmail?: string;
   jobDescriptionId?: string;
   jobDescriptionTitle?: string;
   companyName?: string | null;
@@ -140,6 +143,38 @@ export interface Application {
   matchResultId?: string;
   matchScore?: number;
   recruiterNotes?: string | null;
+  phone?: string | null;
+  noticePeriod?: string | null;
+  currentCtc?: string | null;
+  expectedCtc?: string | null;
+  portfolioUrl?: string | null;
+  interviewScheduledAt?: string | null;
+  interviewDurationMinutes?: number | null;
+  interviewMode?: InterviewMode | null;
+  interviewMeetingLink?: string | null;
+  interviewerName?: string | null;
+  interviewInstructions?: string | null;
+}
+
+export interface ApplyToJobPayload {
+  jobDescriptionId: string;
+  resumeId: string;
+  matchResultId?: string;
+  phone?: string;
+  noticePeriod?: string;
+  currentCtc?: string;
+  expectedCtc?: string;
+  portfolioUrl?: string;
+}
+
+export interface ScheduleInterviewPayload {
+  scheduledAt: string;
+  durationMinutes: number;
+  mode: InterviewMode;
+  meetingLink?: string;
+  interviewerName?: string;
+  instructions?: string;
+  moveToInterviewStage?: boolean;
 }
 
 export interface AppNotification {

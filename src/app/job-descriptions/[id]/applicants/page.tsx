@@ -10,6 +10,8 @@ import {
   Users,
   FileText,
   Calendar,
+  CalendarClock,
+  CalendarPlus,
   LayoutGrid,
   List,
   StickyNote,
@@ -25,17 +27,38 @@ import {
   ExternalLink,
   ScanSearch,
   Target,
+  Download,
+  Copy,
+  Video,
+  Phone,
+  MapPin,
+  Clock,
+  IndianRupee,
+  Link2,
+  Trash2,
+  FileSpreadsheet,
+  SlidersHorizontal,
+  Zap,
 } from "lucide-react";
 import {
   getApplicationsForJD,
   updateApplicationStatus,
   updateApplicationNotes,
   matchApplication,
+  scheduleInterview,
+  cancelInterview,
 } from "@/lib/api/applications";
 import { generateInterviewPrep, getMatchById } from "@/lib/api/match";
+import { getResumeFileBlob } from "@/lib/api/resumes";
+import {
+  downloadApplicantsCsv,
+  downloadInterviewIcs,
+  formatInterviewMode,
+} from "@/lib/calendar";
 import type {
   Application,
   ApplicationStatus,
+  InterviewMode,
   InterviewPrepResult,
   MatchResult,
 } from "@/types";
@@ -51,6 +74,9 @@ import {
 import { Pagination } from "@/components/ui/Pagination";
 
 const LIST_PAGE_SIZE = 10;
+
+type ScoreFilter = "all" | "strong" | "moderate" | "unmatched";
+type SortOption = "newest" | "score_desc" | "score_asc";
 
 const statusOptions: {
   value: ApplicationStatus;
@@ -109,6 +135,19 @@ const statusStyles: Record<ApplicationStatus, string> = {
     "bg-emerald-50 text-emerald-700 border-emerald-200 hover:border-emerald-300 focus:ring-emerald-500/20",
 };
 
+function toDatetimeLocalValue(iso?: string | null): string {
+  if (!iso) {
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    tomorrow.setHours(11, 0, 0, 0);
+    const offset = tomorrow.getTimezoneOffset() * 60_000;
+    return new Date(tomorrow.getTime() - offset).toISOString().slice(0, 16);
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
 function StatusSelect({
   value,
   onChange,
@@ -147,6 +186,89 @@ function StatusSelect({
   );
 }
 
+function InterviewBadge({
+  app,
+  onClick,
+}: {
+  app: Application;
+  onClick: () => void;
+}) {
+  if (!app.interviewScheduledAt) return null;
+  const Icon =
+    app.interviewMode === "video"
+      ? Video
+      : app.interviewMode === "phone"
+        ? Phone
+        : MapPin;
+
+  const formatted = new Date(app.interviewScheduledAt).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center justify-between gap-2 text-[11px] font-semibold text-amber-900 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 hover:bg-amber-100/70 transition-colors cursor-pointer text-left"
+      title="Click to edit interview or view meeting link"
+    >
+      <span className="inline-flex items-center gap-1.5 min-w-0">
+        <Icon size={12} className="text-amber-700 shrink-0" />
+        <span className="truncate">{formatted}</span>
+      </span>
+      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 shrink-0">
+        {app.interviewMode === "video" ? "Meet" : formatInterviewMode(app.interviewMode)}
+      </span>
+    </button>
+  );
+}
+
+function ApplicantInfoChips({ app }: { app: Application }) {
+  const hasAny =
+    app.noticePeriod || app.expectedCtc || app.currentCtc || app.phone || app.portfolioUrl;
+  if (!hasAny) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {app.noticePeriod && (
+        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-md">
+          <Clock size={9} className="text-slate-400" />
+          {app.noticePeriod}
+        </span>
+      )}
+      {app.expectedCtc && (
+        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">
+          <IndianRupee size={9} />
+          Exp: {app.expectedCtc}
+        </span>
+      )}
+      {app.phone && (
+        <a
+          href={`tel:${app.phone}`}
+          className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200/80 px-1.5 py-0.5 rounded-md"
+        >
+          <Phone size={9} className="text-slate-400" />
+          {app.phone}
+        </a>
+      )}
+      {app.portfolioUrl && (
+        <a
+          href={app.portfolioUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 px-1.5 py-0.5 rounded-md"
+        >
+          <Link2 size={9} />
+          Profile
+        </a>
+      )}
+    </div>
+  );
+}
+
 export default function ApplicantsPage() {
   const params = useParams<{ id: string }>();
   const jobDescriptionId = params.id;
@@ -154,23 +276,51 @@ export default function ApplicantsPage() {
 
   const [viewMode, setViewMode] = useState<"board" | "list">("board");
   const [searchQuery, setSearchQuery] = useState("");
+  const [scoreFilter, setScoreFilter] = useState<ScoreFilter>("all");
+  const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [listPage, setListPage] = useState(1);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<ApplicationStatus | null>(
     null,
   );
 
+  // Notes Modal
   const [notesTarget, setNotesTarget] = useState<Application | null>(null);
   const [notesDraft, setNotesDraft] = useState("");
 
+  // Screening Qs Modal
   const [prepTarget, setPrepTarget] = useState<Application | null>(null);
   const [prepData, setPrepData] = useState<InterviewPrepResult | null>(null);
 
+  // Match Breakdown Modal
   const [matchTargetAppId, setMatchTargetAppId] = useState<string | null>(null);
   const [matchData, setMatchData] = useState<MatchResult | null>(null);
   const [matchCache, setMatchCache] = useState<Record<string, MatchResult>>({});
   const [matchingAppId, setMatchingAppId] = useState<string | null>(null);
   const [loadingMatchId, setLoadingMatchId] = useState<string | null>(null);
+
+  // Bulk match progress
+  const [bulkMatching, setBulkMatching] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
+
+  // PDF Download state
+  const [downloadingResumeId, setDownloadingResumeId] = useState<string | null>(
+    null,
+  );
+
+  // Interview Scheduling Modal
+  const [interviewTarget, setInterviewTarget] = useState<Application | null>(
+    null,
+  );
+  const [interviewDateTime, setInterviewDateTime] = useState("");
+  const [interviewDuration, setInterviewDuration] = useState(30);
+  const [interviewMode, setInterviewMode] = useState<InterviewMode>("video");
+  const [interviewLink, setInterviewLink] = useState("");
+  const [interviewerName, setInterviewerName] = useState("");
+  const [interviewInstructions, setInterviewInstructions] = useState("");
+  const [moveToInterview, setMoveToInterview] = useState(true);
 
   const { data: applications, isLoading } = useQuery({
     queryKey: ["applications", "jd", jobDescriptionId],
@@ -178,16 +328,49 @@ export default function ApplicantsPage() {
     enabled: !!jobDescriptionId,
   });
 
+  const getEffectiveScore = (app: Application) =>
+    matchCache[app.id]?.score ?? app.matchScore;
+
+  const unmatchedApps = useMemo(
+    () =>
+      (applications ?? []).filter(
+        (a) => (matchCache[a.id]?.score ?? a.matchScore) === undefined,
+      ),
+    [applications, matchCache],
+  );
+
   const filteredApplications = useMemo(() => {
     const list = applications ?? [];
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (app) =>
-        (app.candidateName ?? "").toLowerCase().includes(q) ||
-        (app.resumeFilename ?? "").toLowerCase().includes(q),
-    );
-  }, [applications, searchQuery]);
+
+    const filtered = list.filter((app) => {
+      if (q) {
+        const hay = `${app.candidateName ?? ""} ${app.candidateEmail ?? ""} ${app.phone ?? ""} ${app.resumeFilename ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+
+      const score = matchCache[app.id]?.score ?? app.matchScore;
+      if (scoreFilter === "strong" && (score === undefined || score < 75))
+        return false;
+      if (scoreFilter === "moderate" && (score === undefined || score < 50))
+        return false;
+      if (scoreFilter === "unmatched" && score !== undefined) return false;
+
+      return true;
+    });
+
+    return [...filtered].sort((a, b) => {
+      const scoreA = matchCache[a.id]?.score ?? a.matchScore;
+      const scoreB = matchCache[b.id]?.score ?? b.matchScore;
+      if (sortBy === "score_desc") {
+        return (scoreB ?? -1) - (scoreA ?? -1);
+      }
+      if (sortBy === "score_asc") {
+        return (scoreA ?? 999) - (scoreB ?? 999);
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [applications, searchQuery, scoreFilter, sortBy, matchCache]);
 
   const stats = useMemo(() => {
     const list = applications ?? [];
@@ -238,6 +421,44 @@ export default function ApplicantsPage() {
     onError: () => toast.error("Failed to save note"),
   });
 
+  const interviewMutation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Parameters<typeof scheduleInterview>[1];
+    }) => scheduleInterview(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["applications", "jd", jobDescriptionId],
+      });
+      toast.success("Interview scheduled & candidate notified!");
+      setInterviewTarget(null);
+    },
+    onError: (error: unknown) => {
+      const err = error as {
+        response?: { data?: { message?: string | string[] } };
+      };
+      const raw = err?.response?.data?.message;
+      toast.error(
+        Array.isArray(raw) ? raw.join(", ") : (raw ?? "Failed to schedule interview"),
+      );
+    },
+  });
+
+  const cancelInterviewMutation = useMutation({
+    mutationFn: (id: string) => cancelInterview(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["applications", "jd", jobDescriptionId],
+      });
+      toast.success("Interview cancelled");
+      setInterviewTarget(null);
+    },
+    onError: () => toast.error("Failed to cancel interview"),
+  });
+
   const prepMutation = useMutation({
     mutationFn: (resumeId: string) =>
       generateInterviewPrep({ resumeId, jobDescriptionId }),
@@ -260,6 +481,34 @@ export default function ApplicantsPage() {
       toast.error("Failed to run AI match for this applicant");
     } finally {
       setMatchingAppId(null);
+    }
+  };
+
+  const handleMatchAllUnmatched = async () => {
+    if (unmatchedApps.length === 0 || bulkMatching) return;
+    setBulkMatching({ done: 0, total: unmatchedApps.length });
+    let successCount = 0;
+
+    for (let i = 0; i < unmatchedApps.length; i++) {
+      const app = unmatchedApps[i];
+      try {
+        const result = await matchApplication(app.id);
+        setMatchCache((prev) => ({ ...prev, [app.id]: result }));
+        successCount += 1;
+      } catch {
+        toast.error(`Failed to match ${app.candidateName ?? "candidate"}`);
+      }
+      setBulkMatching({ done: i + 1, total: unmatchedApps.length });
+    }
+
+    setBulkMatching(null);
+    queryClient.invalidateQueries({
+      queryKey: ["applications", "jd", jobDescriptionId],
+    });
+    if (successCount > 0) {
+      toast.success(
+        `Matched ${successCount} of ${unmatchedApps.length} applicant${unmatchedApps.length > 1 ? "s" : ""}`,
+      );
     }
   };
 
@@ -289,6 +538,94 @@ export default function ApplicantsPage() {
       return;
     }
     void runApplicantMatch(app);
+  };
+
+  const openInterviewModal = (app: Application) => {
+    setInterviewTarget(app);
+    setInterviewDateTime(toDatetimeLocalValue(app.interviewScheduledAt));
+    setInterviewDuration(app.interviewDurationMinutes ?? 30);
+    setInterviewMode(app.interviewMode ?? "video");
+    setInterviewLink(app.interviewMeetingLink ?? "");
+    setInterviewerName(app.interviewerName ?? "");
+    setInterviewInstructions(app.interviewInstructions ?? "");
+    setMoveToInterview(
+      app.status === "applied" || app.status === "shortlisted",
+    );
+  };
+
+  const handleScheduleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!interviewTarget || !interviewDateTime) return;
+
+    const trimmedLink = interviewLink.trim();
+    if (trimmedLink && !/^https?:\/\//i.test(trimmedLink)) {
+      toast.error("Meeting link must start with https://");
+      return;
+    }
+
+    const isoDate = new Date(interviewDateTime).toISOString();
+    interviewMutation.mutate({
+      id: interviewTarget.id,
+      payload: {
+        scheduledAt: isoDate,
+        durationMinutes: interviewDuration,
+        mode: interviewMode,
+        ...(trimmedLink ? { meetingLink: trimmedLink } : {}),
+        ...(interviewerName.trim()
+          ? { interviewerName: interviewerName.trim() }
+          : {}),
+        ...(interviewInstructions.trim()
+          ? { instructions: interviewInstructions.trim() }
+          : {}),
+        moveToInterviewStage: moveToInterview,
+      },
+    });
+  };
+
+  const handleDownloadPdf = async (app: Application) => {
+    if (!app.resumeId) return;
+    setDownloadingResumeId(app.resumeId);
+    try {
+      const blob = await getResumeFileBlob(app.resumeId);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = app.resumeFilename || "resume.pdf";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error("Could not download resume PDF");
+    } finally {
+      setDownloadingResumeId(null);
+    }
+  };
+
+  const handleCopyEmail = async (email: string) => {
+    try {
+      await navigator.clipboard.writeText(email);
+      toast.success(`Copied ${email}`);
+    } catch {
+      toast.error("Could not copy email");
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (filteredApplications.length === 0) {
+      toast.error("No applicants to export");
+      return;
+    }
+    const merged = filteredApplications.map((app) => ({
+      ...app,
+      matchScore: matchCache[app.id]?.score ?? app.matchScore,
+    }));
+    const roleSlug = (applications?.[0]?.jobDescriptionTitle ?? "applicants")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    downloadApplicantsCsv(merged, roleSlug || "applicants");
+    toast.success(`Exported ${merged.length} applicant${merged.length > 1 ? "s" : ""} to CSV`);
   };
 
   const openNotesModal = (app: Application) => {
@@ -322,9 +659,6 @@ export default function ApplicantsPage() {
     safeListPage * LIST_PAGE_SIZE,
   );
 
-  const getEffectiveScore = (app: Application) =>
-    matchCache[app.id]?.score ?? app.matchScore;
-
   return (
     <div className="max-w-7xl mx-auto space-y-5">
       {/* Header */}
@@ -338,8 +672,8 @@ export default function ApplicantsPage() {
             Applicants Pipeline
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Match resumes with AI, review fit breakdown, add notes, and move
-            candidates across stages
+            Match resumes with AI, schedule interviews with meeting links, and
+            export shortlisted candidates
           </p>
         </div>
 
@@ -379,10 +713,10 @@ export default function ApplicantsPage() {
         </div>
       </div>
 
-      {/* Summary Stats & Search Toolbar */}
+      {/* Summary Stats */}
       {!isLoading && applications && applications.length > 0 && (
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 flex-1">
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             {[
               {
                 label: "Applicants",
@@ -392,7 +726,9 @@ export default function ApplicantsPage() {
               },
               {
                 label:
-                  stats.avgScore !== null ? `Avg Fit (${stats.matchedCount})` : "Matched",
+                  stats.avgScore !== null
+                    ? `Avg Fit (${stats.matchedCount}/${stats.total})`
+                    : "Matched",
                 value:
                   stats.avgScore !== null
                     ? `${stats.avgScore}%`
@@ -436,35 +772,124 @@ export default function ApplicantsPage() {
             ))}
           </div>
 
-          <div className="relative w-full lg:w-64 shrink-0">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setListPage(1);
-              }}
-              placeholder="Search candidate or PDF..."
-              className="w-full border border-slate-200 rounded-xl pl-9 pr-8 py-2.5 text-xs font-medium text-slate-900 bg-white shadow-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-            />
-            {searchQuery && (
+          {/* Power Tools Bar */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-3 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+              {/* Search */}
+              <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setListPage(1);
+                  }}
+                  placeholder="Search name, email, phone, PDF..."
+                  className="w-full border border-slate-200 rounded-xl pl-9 pr-7 py-2 text-xs font-medium text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setListPage(1);
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+
+              {/* Score Filter Pills */}
+              <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl overflow-x-auto">
+                {(
+                  [
+                    { id: "all", label: "All" },
+                    { id: "strong", label: "≥ 75%" },
+                    { id: "moderate", label: "≥ 50%" },
+                    { id: "unmatched", label: "Unmatched" },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      setScoreFilter(f.id);
+                      setListPage(1);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      scoreFilter === f.id
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Sort */}
+              <div className="relative sm:w-40 shrink-0">
+                <SlidersHorizontal
+                  size={12}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  aria-label="Sort applicants"
+                  className="w-full appearance-none border border-slate-200 rounded-xl pl-8 pr-7 py-2 text-xs font-semibold text-slate-700 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="score_desc">Highest Fit</option>
+                  <option value="score_asc">Lowest Fit</option>
+                </select>
+                <ChevronDown
+                  size={13}
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+              </div>
+            </div>
+
+            {/* Bulk Actions */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {unmatchedApps.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMatchAllUnmatched}
+                  disabled={!!bulkMatching}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-60 transition-colors cursor-pointer shadow-xs"
+                >
+                  {bulkMatching ? (
+                    <>
+                      <Loader2 size={13} className="animate-spin" />
+                      Matching {bulkMatching.done}/{bulkMatching.total}...
+                    </>
+                  ) : (
+                    <>
+                      <Zap size={13} />
+                      Match All ({unmatchedApps.length})
+                    </>
+                  )}
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setListPage(1);
-                }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
               >
-                <X size={13} />
+                <FileSpreadsheet size={13} className="text-emerald-600" />
+                Export CSV
               </button>
-            )}
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {isLoading && <SkeletonList count={3} />}
@@ -473,7 +898,7 @@ export default function ApplicantsPage() {
         <EmptyState
           icon={Users}
           title="No applicants yet"
-          description="Candidates who apply to this role will appear here with their match score and resume."
+          description="Candidates who apply to this role will appear here with their match score, screening details, and resume."
         />
       )}
 
@@ -484,7 +909,7 @@ export default function ApplicantsPage() {
           <EmptyState
             icon={Search}
             title="No matching candidates"
-            description="Try a different candidate name or resume filename."
+            description="Try clearing your search or changing the fit score filter."
           />
         )}
 
@@ -509,7 +934,7 @@ export default function ApplicantsPage() {
                   }}
                   onDragLeave={() => setDragOverCol(null)}
                   onDrop={() => handleDropOnColumn(col.value)}
-                  className={`w-[258px] shrink-0 xl:flex-1 xl:w-auto xl:min-w-[218px] rounded-2xl border p-2.5 min-h-[380px] transition-colors ${
+                  className={`w-[272px] shrink-0 xl:flex-1 xl:w-auto xl:min-w-[232px] rounded-2xl border p-2.5 min-h-[400px] transition-colors ${
                     isOver ? "bg-indigo-50/75 border-indigo-300" : col.colBg
                   }`}
                 >
@@ -555,7 +980,7 @@ export default function ApplicantsPage() {
                                 : ""
                             }`}
                           >
-                            {/* Candidate Info */}
+                            {/* Candidate Header */}
                             <div className="flex items-start gap-2.5 min-w-0">
                               <div className="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">
                                 {(app.candidateName ?? "C")
@@ -571,26 +996,72 @@ export default function ApplicantsPage() {
                                     <ScoreBadge score={score} size="sm" />
                                   )}
                                 </div>
-                                <Link
-                                  href={`/resumes/${app.resumeId}`}
-                                  className="inline-flex items-center gap-1 text-[11px] font-mono text-indigo-600 hover:underline max-w-full mt-1"
-                                  title={app.resumeFilename}
-                                >
-                                  <FileText size={11} className="shrink-0" />
-                                  <span className="truncate">
-                                    {app.resumeFilename}
-                                  </span>
-                                </Link>
+                                {app.candidateEmail && (
+                                  <div className="flex items-center gap-1 mt-0.5 min-w-0">
+                                    <span className="text-[10px] text-slate-500 truncate">
+                                      {app.candidateEmail}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleCopyEmail(app.candidateEmail!)
+                                      }
+                                      className="text-slate-400 hover:text-indigo-600 shrink-0 cursor-pointer"
+                                      title="Copy email"
+                                    >
+                                      <Copy size={10} />
+                                    </button>
+                                  </div>
+                                )}
+                                <div className="flex items-center gap-1.5 mt-1 min-w-0">
+                                  <Link
+                                    href={`/resumes/${app.resumeId}`}
+                                    className="inline-flex items-center gap-1 text-[11px] font-mono text-indigo-600 hover:underline min-w-0 truncate"
+                                    title={app.resumeFilename}
+                                  >
+                                    <FileText size={11} className="shrink-0" />
+                                    <span className="truncate">
+                                      {app.resumeFilename}
+                                    </span>
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDownloadPdf(app)}
+                                    disabled={
+                                      downloadingResumeId === app.resumeId
+                                    }
+                                    className="p-0.5 text-slate-400 hover:text-indigo-600 shrink-0 cursor-pointer disabled:opacity-50"
+                                    title="Download Resume PDF"
+                                  >
+                                    {downloadingResumeId === app.resumeId ? (
+                                      <Loader2
+                                        size={11}
+                                        className="animate-spin"
+                                      />
+                                    ) : (
+                                      <Download size={11} />
+                                    )}
+                                  </button>
+                                </div>
                               </div>
                             </div>
 
+                            {/* HR Screening Chips */}
+                            <ApplicantInfoChips app={app} />
+
+                            {/* Scheduled Interview Pill */}
+                            <InterviewBadge
+                              app={app}
+                              onClick={() => openInterviewModal(app)}
+                            />
+
                             {app.recruiterNotes && (
-                              <p className="text-[11px] text-slate-600 bg-amber-50/80 border border-amber-200/70 rounded-lg px-2.5 py-1.5 line-clamp-2 leading-relaxed">
+                              <p className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5 line-clamp-2 leading-relaxed">
                                 {app.recruiterNotes}
                               </p>
                             )}
 
-                            {/* AI Resume Match Action */}
+                            {/* Primary AI Match Action */}
                             <button
                               type="button"
                               onClick={() => openMatchModal(app)}
@@ -609,7 +1080,7 @@ export default function ApplicantsPage() {
                               ) : hasMatch ? (
                                 <>
                                   <Target size={13} />
-                                  View {score}% Breakdown
+                                  View {score}% Fit
                                 </>
                               ) : (
                                 <>
@@ -620,28 +1091,37 @@ export default function ApplicantsPage() {
                             </button>
 
                             {/* Secondary Actions Row */}
-                            <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100">
+                            <div className="grid grid-cols-3 gap-1 pt-2 border-t border-slate-100">
+                              <button
+                                type="button"
+                                onClick={() => openInterviewModal(app)}
+                                className="inline-flex items-center justify-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50/70 border border-amber-200/70 hover:bg-amber-100/70 px-1.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                                title="Schedule interview & meeting link"
+                              >
+                                <CalendarClock size={11} />
+                                {app.interviewScheduledAt ? "Meet" : "Sched."}
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => openNotesModal(app)}
-                                className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-indigo-700 px-2 py-1.5 rounded-lg border border-slate-200/80 hover:bg-slate-50 transition-colors cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-600 hover:text-indigo-700 px-1.5 py-1.5 rounded-lg border border-slate-200/80 hover:bg-slate-50 transition-colors cursor-pointer"
                                 title="Recruiter notes"
                               >
-                                <StickyNote size={12} />
+                                <StickyNote size={11} />
                                 Note
                               </button>
                               <button
                                 type="button"
                                 onClick={() => openPrepModal(app)}
-                                className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 px-2 py-1.5 rounded-lg border border-indigo-200/70 bg-indigo-50/50 hover:bg-indigo-50 transition-colors cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700 px-1.5 py-1.5 rounded-lg border border-indigo-200/70 bg-indigo-50/50 hover:bg-indigo-50 transition-colors cursor-pointer"
                                 title="AI screening questions"
                               >
-                                <Sparkles size={12} />
-                                Questions
+                                <Sparkles size={11} />
+                                Qs
                               </button>
                             </div>
 
-                            {/* Full-width Stage Dropdown (never overflows!) */}
+                            {/* Full-width Stage Dropdown */}
                             <StatusSelect
                               fullWidth
                               value={app.status}
@@ -686,14 +1166,14 @@ export default function ApplicantsPage() {
                   <motion.div
                     key={app.id}
                     variants={fadeUpItem}
-                    className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:border-indigo-200/80 transition-colors"
+                    className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:border-indigo-200/80 transition-colors space-y-3"
                   >
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                       <div className="flex items-start gap-3.5 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center shrink-0">
                           {(app.candidateName ?? "C").charAt(0).toUpperCase()}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="font-semibold text-slate-900 truncate">
                               {app.candidateName}
@@ -706,28 +1186,46 @@ export default function ApplicantsPage() {
                               />
                             )}
                           </div>
-                          <Link
-                            href={`/resumes/${app.resumeId}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline mt-0.5 font-mono"
-                          >
-                            <FileText size={12} />
-                            {app.resumeFilename}
-                          </Link>
-                          <p className="flex items-center gap-1 text-xs text-slate-400 mt-1.5">
-                            <Calendar size={11} />
-                            Applied on{" "}
-                            {new Date(app.createdAt).toLocaleDateString(
-                              "en-IN",
-                              {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              },
+
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                            {app.candidateEmail && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopyEmail(app.candidateEmail!)
+                                }
+                                className="inline-flex items-center gap-1 hover:text-indigo-600 cursor-pointer"
+                                title="Click to copy email"
+                              >
+                                {app.candidateEmail}
+                                <Copy size={11} />
+                              </button>
                             )}
-                          </p>
+                            <Link
+                              href={`/resumes/${app.resumeId}`}
+                              className="inline-flex items-center gap-1 text-indigo-600 hover:underline font-mono"
+                            >
+                              <FileText size={12} />
+                              {app.resumeFilename}
+                            </Link>
+                            <span className="inline-flex items-center gap-1 text-slate-400">
+                              <Calendar size={11} />
+                              {new Date(app.createdAt).toLocaleDateString(
+                                "en-IN",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                },
+                              )}
+                            </span>
+                          </div>
+
+                          <ApplicantInfoChips app={app} />
+
                           {app.recruiterNotes && (
-                            <p className="text-xs text-slate-600 bg-amber-50/70 border border-amber-200/60 rounded-lg px-3 py-2 mt-2">
-                              <span className="font-semibold text-amber-800">
+                            <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-1.5">
+                              <span className="font-semibold text-slate-700">
                                 Note:
                               </span>{" "}
                               {app.recruiterNotes}
@@ -755,20 +1253,46 @@ export default function ApplicantsPage() {
                           ) : hasMatch ? (
                             <>
                               <Target size={13} />
-                              View Match
+                              View Fit
                             </>
                           ) : (
                             <>
                               <ScanSearch size={13} />
-                              Match Resume
+                              Match
                             </>
                           )}
                         </button>
 
                         <button
                           type="button"
+                          onClick={() => openInterviewModal(app)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg hover:bg-amber-100/70 cursor-pointer"
+                        >
+                          <CalendarClock size={12} />
+                          {app.interviewScheduledAt
+                            ? "Edit Interview"
+                            : "Schedule"}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadPdf(app)}
+                          disabled={downloadingResumeId === app.resumeId}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                          title="Download PDF"
+                        >
+                          {downloadingResumeId === app.resumeId ? (
+                            <Loader2 size={12} className="animate-spin" />
+                          ) : (
+                            <Download size={12} />
+                          )}
+                          PDF
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => openNotesModal(app)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer"
                         >
                           <StickyNote size={12} />
                           Notes
@@ -777,10 +1301,10 @@ export default function ApplicantsPage() {
                         <button
                           type="button"
                           onClick={() => openPrepModal(app)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-lg hover:bg-indigo-100/70 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 rounded-lg hover:bg-indigo-100/70 cursor-pointer"
                         >
                           <Sparkles size={12} />
-                          Questions
+                          Qs
                         </button>
 
                         <StatusSelect
@@ -795,6 +1319,59 @@ export default function ApplicantsPage() {
                         />
                       </div>
                     </div>
+
+                    {app.interviewScheduledAt && (
+                      <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-amber-900">
+                          <span className="font-bold">
+                            {formatInterviewMode(app.interviewMode)}:
+                          </span>
+                          <span>
+                            {new Date(app.interviewScheduledAt).toLocaleString(
+                              "en-IN",
+                              {
+                                weekday: "short",
+                                day: "numeric",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              },
+                            )}
+                          </span>
+                          {app.interviewDurationMinutes && (
+                            <span className="text-amber-700">
+                              ({app.interviewDurationMinutes} min)
+                            </span>
+                          )}
+                          {app.interviewerName && (
+                            <span className="text-slate-500">
+                              · with {app.interviewerName}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => downloadInterviewIcs(app)}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-md cursor-pointer"
+                          >
+                            <CalendarPlus size={12} />
+                            .ics
+                          </button>
+                          {app.interviewMeetingLink && (
+                            <a
+                              href={app.interviewMeetingLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-slate-900 hover:bg-slate-800 px-2.5 py-1 rounded-md"
+                            >
+                              Join
+                              <ExternalLink size={11} />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </motion.div>
                 );
               })}
@@ -809,7 +1386,204 @@ export default function ApplicantsPage() {
           </div>
         )}
 
-      {/* Match Breakdown Modal (Check score & update status right here!) */}
+      {/* Schedule / Edit Interview Modal */}
+      <ModalShell
+        isOpen={!!interviewTarget}
+        onClose={() => setInterviewTarget(null)}
+        maxWidth="max-w-lg"
+      >
+        {interviewTarget && (
+          <form onSubmit={handleScheduleSubmit} className="space-y-4">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                  <CalendarClock size={18} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {interviewTarget.interviewScheduledAt
+                      ? "Update Interview"
+                      : "Schedule Interview"}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {interviewTarget.candidateName}
+                    {interviewTarget.candidateEmail
+                      ? ` · ${interviewTarget.candidateEmail}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInterviewTarget(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Date &amp; Time <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="datetime-local"
+                  value={interviewDateTime}
+                  onChange={(e) => setInterviewDateTime(e.target.value)}
+                  required
+                  className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Duration
+                </label>
+                <select
+                  value={interviewDuration}
+                  onChange={(e) => setInterviewDuration(Number(e.target.value))}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                >
+                  <option value={15}>15 minutes</option>
+                  <option value={30}>30 minutes</option>
+                  <option value={45}>45 minutes</option>
+                  <option value={60}>60 minutes</option>
+                  <option value={90}>90 minutes</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Interview Mode
+                </label>
+                <select
+                  value={interviewMode}
+                  onChange={(e) =>
+                    setInterviewMode(e.target.value as InterviewMode)
+                  }
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                >
+                  <option value="video">Video Call (Meet / Zoom)</option>
+                  <option value="phone">Phone Call</option>
+                  <option value="in_person">In-Person</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Meeting Link{" "}
+                <span className="text-slate-400 font-normal">
+                  (Google Meet / Zoom / Teams)
+                </span>
+              </label>
+              <input
+                type="url"
+                value={interviewLink}
+                onChange={(e) => setInterviewLink(e.target.value)}
+                placeholder="https://meet.google.com/abc-defg-hij"
+                className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Interviewer Name{" "}
+                <span className="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                value={interviewerName}
+                onChange={(e) => setInterviewerName(e.target.value)}
+                placeholder="e.g. Priya Sharma (Tech Lead)"
+                maxLength={120}
+                className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Instructions / Agenda{" "}
+                <span className="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <textarea
+                rows={3}
+                value={interviewInstructions}
+                onChange={(e) => setInterviewInstructions(e.target.value)}
+                placeholder="Share round details, coding prep notes, or office address..."
+                maxLength={2000}
+                className="w-full border border-slate-200 rounded-xl p-3 text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              />
+            </div>
+
+            {(interviewTarget.status === "applied" ||
+              interviewTarget.status === "shortlisted") && (
+              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={moveToInterview}
+                  onChange={(e) => setMoveToInterview(e.target.checked)}
+                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                Automatically move candidate to <strong>Interview</strong> stage
+              </label>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+              <div className="flex items-center gap-2">
+                {interviewTarget.interviewScheduledAt && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => downloadInterviewIcs(interviewTarget)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <CalendarPlus size={13} />
+                      .ics Invite
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cancelInterviewMutation.isPending}
+                      onClick={() =>
+                        cancelInterviewMutation.mutate(interviewTarget.id)
+                      }
+                      className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 size={13} />
+                      Cancel
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setInterviewTarget(null)}
+                  className="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    !interviewDateTime || interviewMutation.isPending
+                  }
+                  className="inline-flex items-center gap-1.5 bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                >
+                  <CalendarClock size={14} />
+                  {interviewMutation.isPending
+                    ? "Saving..."
+                    : "Save Interview"}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+      </ModalShell>
+
+      {/* Match Breakdown Modal */}
       <ModalShell
         isOpen={!!activeMatchApp}
         onClose={() => {
@@ -821,20 +1595,28 @@ export default function ApplicantsPage() {
         {activeMatchApp && (
           <div className="space-y-5">
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
-              <div className="min-w-0">
+              <div className="min-w-0 space-y-1.5">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
                   AI Resume Match Breakdown
                 </span>
-                <h3 className="text-xl font-bold text-slate-900 mt-0.5 truncate">
+                <h3 className="text-xl font-bold text-slate-900 truncate">
                   {activeMatchApp.candidateName}
                 </h3>
-                <Link
-                  href={`/resumes/${activeMatchApp.resumeId}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-mono text-indigo-600 hover:underline mt-1"
-                >
-                  <FileText size={12} />
-                  {activeMatchApp.resumeFilename}
-                </Link>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                  {activeMatchApp.candidateEmail && (
+                    <span className="text-slate-500">
+                      {activeMatchApp.candidateEmail}
+                    </span>
+                  )}
+                  <Link
+                    href={`/resumes/${activeMatchApp.resumeId}`}
+                    className="inline-flex items-center gap-1 font-mono text-indigo-600 hover:underline"
+                  >
+                    <FileText size={12} />
+                    {activeMatchApp.resumeFilename}
+                  </Link>
+                </div>
+                <ApplicantInfoChips app={activeMatchApp} />
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {matchData && (
@@ -928,7 +1710,7 @@ export default function ApplicantsPage() {
               </>
             )}
 
-            {/* Direct Status Update Bar */}
+            {/* Direct Status Update + Schedule Action Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-100">
               <div className="flex items-center gap-2.5">
                 <span className="text-xs font-semibold text-slate-500 shrink-0">
@@ -947,6 +1729,19 @@ export default function ApplicantsPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = activeMatchApp;
+                    setMatchTargetAppId(null);
+                    setMatchData(null);
+                    openInterviewModal(target);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 cursor-pointer"
+                >
+                  <CalendarClock size={13} />
+                  Schedule
+                </button>
                 <button
                   type="button"
                   onClick={() => runApplicantMatch(activeMatchApp)}
